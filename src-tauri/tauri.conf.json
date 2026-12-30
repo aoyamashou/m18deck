@@ -9,6 +9,7 @@
 	"bundle": {
 		"active": true,
 		"targets": ["app", "dmg"],
+		"createUpdaterArtifacts": true,
 		"resources": { "target/plugins/": "plugins/", "m18-driver/": "m18-driver/" },
 		"publisher": "M18Deck",
 		"shortDescription": "Mirabox M18 controller",
@@ -21,9 +22,14 @@
 		}
 	},
 	"productName": "M18Deck",
+	"version": "0.1.0",
 	"mainBinaryName": "opendeck",
 	"identifier": "im.ryou.m18deck",
 	"plugins": {
+		"updater": {
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM4NkUwQkM0QkMyNUQ1MTUKUldRVjFTVzh4QXR1T0d6WExrUm40citkN1BnbytXMW5vQ01KKytycG1MWVQwaDJZeEhNWVlrY0wK",
+			"endpoints": ["https://github.com/aoyamashou/m18deck/releases/latest/download/latest.json"]
+		},
 		"deep-link": {
 			"desktop": {
 				"schemes": ["opendeck", "openaction", "streamdeck"]

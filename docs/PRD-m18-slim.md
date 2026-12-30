@@ -79,3 +79,10 @@
 - 内置快捷键执行器（`plugins/shortcut.rs`）：清单写 `Executor:"shortcut"`、`TargetApps`、每个动作 `Shortcut`，无需程序；目标应用须在前台才触发；Lark、Orca 已转成该形式。设置页含辅助功能授权检查。
 - 灯光：驱动只在「设置 LED 颜色」动作 keyDown 时下发颜色，主程序在动作出现（设备连接/切方案）和 PI 保存时代按一次；灯光页内置取色器（WebView 无原生取色框）。
 - 待办：创作说明（给 AI 的插件包生成规范，以 Lark 为样例）；步骤 4 release 体积/资源优化与重新打包（现有 release 产物是旧界面）。
+
+## 关于页与自动更新（2026-12-30）
+
+- 设置 → 「关于 M18Deck」：版本、Build、检查更新、GPL-3.0 与致谢。版本号改为自有 0.1.0（`tauri.conf.json`/`Cargo.toml`）；去掉了上游「配置版本高于程序则拒绝启动」的检查（否则旧 2.x 配置会让 0.x 无法启动）。
+- 更新方案：`tauri-plugin-updater`（非 Sparkle）。更新包用 minisign 密钥签名，**私钥在 `~/.m18deck-updater/m18deck.key`（不入库、无口令）**，公钥写在 `tauri.conf.json`；应用本身另用 Apple 开发者证书签名并公证。
+- 更新源：`https://github.com/aoyamashou/m18deck/releases/latest/download/latest.json`，需仓库公开后才能匿名访问。
+- 待办：仓库隐私审查已通过（无密钥/凭据；提交历史含上游贡献者公开邮箱）；公开仓库、首个 release（`.app.tar.gz`+`.sig`+`latest.json`+`.dmg`）与签名公证，留到 release 步骤。

@@ -120,36 +120,13 @@ async fn main() {
 				}
 			}
 
+			// M18Deck versions its own numbering (0.x), unlike the OpenDeck 2.x settings it migrated from, so just record the current one.
 			let mut settings = store::get_settings();
-			use std::cmp::Ordering;
-			use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-			let current_version = semver::Version::parse(built_info::PKG_VERSION)?;
-			let settings_version = semver::Version::parse(&settings.value.version).unwrap_or_else(|error| {
-				log::warn!("Failed to parse version {} from settings: {error}", settings.value.version);
-				semver::Version::new(0, 0, 0)
-			});
-			let cmp = (current_version.major, current_version.minor).cmp(&(settings_version.major, settings_version.minor));
-			match cmp {
-				Ordering::Less => {
-					app.get_webview_window("main").unwrap().close().unwrap();
-					app.dialog()
-						.message(format!(
-							"A newer version of {PRODUCT_NAME} created configuration files on this device. This version is v{}; please upgrade to v{} or newer.",
-							built_info::PKG_VERSION,
-							settings.value.version
-						))
-						.title(format!("{PRODUCT_NAME} upgrade required"))
-						.kind(MessageDialogKind::Error)
-						.show(|_| APP_HANDLE.get().unwrap().exit(1));
-					return Ok(());
+			if settings.value.version != built_info::PKG_VERSION {
+				settings.value.version = built_info::PKG_VERSION.to_owned();
+				if let Err(error) = settings.save() {
+					log::error!("Failed to save settings: {error}");
 				}
-				Ordering::Greater => {
-					settings.value.version = built_info::PKG_VERSION.to_owned();
-					if let Err(error) = settings.save() {
-						log::error!("Failed to save settings: {error}");
-					}
-				}
-				_ => {}
 			}
 
 			tokio::spawn(async {
@@ -282,6 +259,7 @@ async fn main() {
 		.plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--hide"])))
 		.plugin(tauri_plugin_dialog::init())
 		.plugin(tauri_plugin_deep_link::init())
+		.plugin(tauri_plugin_updater::Builder::new().build())
 		.on_window_event(|window, event| {
 			if window.label() != "main" {
 				return;

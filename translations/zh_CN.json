@@ -144,5 +144,20 @@
 	"settings.sleep_timeout_minutes.minutes": "分钟",
 	"settings.sleep_timeout_minutes.tooltip": "设备在无操作多少分钟后进入休眠，0 表示不自动休眠。",
 	"settings.sleep_when_computer_locked": "锁屏时休眠：",
-	"settings.sleep_when_computer_locked.tooltip": "启用后，电脑锁屏时设备进入休眠，解锁前所有按键都会被忽略。"
+	"settings.sleep_when_computer_locked.tooltip": "启用后，电脑锁屏时设备进入休眠，解锁前所有按键都会被忽略。",
+	"about.title": "关于",
+	"about.button": "关于 M18Deck",
+	"about.version": "版本",
+	"about.tagline": "Mirabox M18 控制器的轻量 macOS 配置工具",
+	"about.update.check": "检查更新",
+	"about.update.checking": "检查中…",
+	"about.update.downloading": "下载安装中…",
+	"about.update.latest": "已是最新版本",
+	"about.update.available": "发现新版本 {{version}}",
+	"about.update.install": "下载并重启安装",
+	"about.update.error": "检查更新失败：",
+	"about.license": "本软件以 GPL-3.0 许可证发布，基于以下开源项目：",
+	"about.credits": "致谢",
+	"about.source": "源码仓库",
+	"about.close": "关闭"
 }

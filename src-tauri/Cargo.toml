@@ -1,6 +1,6 @@
 [package]
 name = "opendeck"
-version = "2.14.4"
+version = "0.1.0"
 description = "Use stream controllers"
 authors = ["Aman Khanna (nekename)"]
 license = "GPL-3.0-or-later"
@@ -33,6 +33,7 @@ tauri-plugin-single-instance = { version = "2.4", features = ["deep-link"] }
 tauri-plugin-autostart = "2.5"
 tauri-plugin-dialog = "2.6"
 tauri-plugin-deep-link = "2.4"
+tauri-plugin-updater = "2.9"
 serde-inline-default = "1.0"
 serde_with = "3.25"
 json-patch = "4.2"

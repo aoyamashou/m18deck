@@ -11,7 +11,7 @@
 	import { message } from "@tauri-apps/plugin-dialog";
 
 	// Page with the plugin-pack authoring guide for AI agents.
-	const AUTHOR_GUIDE_URL = "https://github.com/aoyamashou/m18deck";
+	const AUTHOR_GUIDE_URL = "https://github.com/aoyamashou/m18deck/blob/main/docs/PLUGIN-AUTHORING.md";
 
 	let showManager = false;
 	const packName = (p: { id: string; name: string }) => ($localisations?.[p.id]?.Name ?? p.name) as string;

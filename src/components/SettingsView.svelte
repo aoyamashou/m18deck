@@ -5,6 +5,7 @@
 	import Heart from "phosphor-svelte/lib/Heart";
 	import Scroll from "phosphor-svelte/lib/Scroll";
 	import Star from "phosphor-svelte/lib/Star";
+	import AboutView from "./AboutView.svelte";
 	import Popup from "./Popup.svelte";
 	import Tooltip from "./Tooltip.svelte";
 
@@ -27,6 +28,7 @@
 	});
 
 	let showPopup: boolean;
+	let showAbout = false;
 	let buildInfo: string;
 	(async () => (buildInfo = await invoke("get_build_info")))();
 
@@ -69,7 +71,10 @@
 
 <svelte:window
 	on:keydown={(event) => {
-		if (event.key == "Escape") showPopup = false;
+		if (event.key == "Escape") {
+			if (showAbout) showAbout = false;
+			else showPopup = false;
+		}
 	}}
 />
 
@@ -188,6 +193,13 @@
 				<Scroll class="mr-1" />
 				{$t("settings.open_logs")}
 			</button>
+			<button
+				class="flex flex-row items-center px-2 py-1 text-sm text-neutral-300 bg-neutral-700 hover:bg-neutral-600 transition-colors border border-neutral-600 rounded-lg"
+				on:click={() => (showAbout = true)}
+			>
+				<Heart class="mr-1" />
+				{$t("about.button")}
+			</button>
 		</div>
 
 		<span class="text-xs text-neutral-400">
@@ -195,3 +207,5 @@
 		</span>
 	</div>
 </Popup>
+
+<AboutView bind:show={showAbout} />

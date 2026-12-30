@@ -2,11 +2,6 @@
 	import type { DeviceInfo } from "$lib/DeviceInfo";
 	import type { Profile } from "$lib/Profile";
 
-	import Browsers from "phosphor-svelte/lib/Browsers";
-	import Copy from "phosphor-svelte/lib/Copy";
-	import FloppyDisk from "phosphor-svelte/lib/FloppyDisk";
-	import Pencil from "phosphor-svelte/lib/Pencil";
-	import Trash from "phosphor-svelte/lib/Trash";
 	import Popup from "./Popup.svelte";
 
 	import { t } from "$lib/i18n";
@@ -17,44 +12,27 @@
 	import { message } from "@tauri-apps/plugin-dialog";
 	import { onDestroy } from "svelte";
 
-	let folders: { [name: string]: string[] } = {};
-	let value: string;
-	async function getProfiles(device: DeviceInfo) {
-		let profiles: string[] = await invoke("get_profiles", { device: device.id });
-		folders = {};
-		for (const id of profiles) {
-			let folder = id.includes("/") ? id.split("/")[0] : "";
-			if (folders[folder]) folders[folder].push(id);
-			else folders[folder] = [id];
-		}
-		profile = await invoke("get_selected_profile", { device: device.id });
-		value = profile.id;
-		oldValue = value;
-	}
-
 	export let device: DeviceInfo;
-	getProfiles(device);
-
 	export let profile: Profile;
+
+	const DEFAULT_APP = "opendeck_default";
+
+	let ids: string[] = [];
+	async function loadProfiles() {
+		ids = ((await invoke("get_profiles", { device: device.id })) as string[]).sort();
+		profile = await invoke("get_selected_profile", { device: device.id });
+	}
+	loadProfiles();
+
 	let switchSeq = 0;
 	export async function setProfile(id: string) {
 		if (!device || !id) return;
-		if (value != id) {
-			value = id;
-			return;
-		}
 		const seq = ++switchSeq;
 		await invoke("set_selected_profile", { device: device.id, id });
 		const selected: Profile = await invoke("get_selected_profile", { device: device.id });
 		if (seq != switchSeq) return;
 		profile = selected;
-
-		let folder = id.includes("/") ? id.split("/")[0] : "";
-		if (folders[folder]) {
-			if (!folders[folder].includes(id)) folders[folder].push(id);
-		} else folders[folder] = [id];
-		folders = folders;
-
+		if (!ids.includes(id)) ids = [...ids, id].sort();
 		$inspectedInstance = null;
 	}
 
@@ -64,323 +42,244 @@
 		} catch {}
 	});
 
-	async function deleteProfile(id: string) {
-		for (const devices of Object.values(applicationProfiles)) {
-			if (devices[device.id] == id) {
-				delete devices[device.id];
-				applicationProfiles = applicationProfiles;
-			}
-		}
-		await invoke("delete_profile", { device: device.id, profile: id });
-		let folder = id.includes("/") ? id.split("/")[0] : "";
-		folders[folder].splice(folders[folder].indexOf(id), 1);
-		folders = folders;
-	}
-
-	let renamingProfile: string | null = null;
-	let renameInput: HTMLInputElement;
-	let newId: string = "";
-
-	async function saveRenamedProfile(oldId: string) {
-		if (!renameInput.checkValidity() || !newId) return;
-		if (newId == oldId) {
-			renamingProfile = null;
-			return;
-		}
-
-		// Check if a profile with the new ID already exists
-		const allProfiles = Object.values(folders).flat();
-		if (allProfiles.includes(newId)) {
-			message($t("profile_manager.rename.exists", { id: newId }), { title: $t("profile_manager.rename.failed"), buttons: { ok: $t("dialog.ok") } });
-			return;
-		}
-
-		try {
-			await invoke("rename_profile", { device: device.id, oldId, newId, retain: false });
-		} catch (error: any) {
-			message(error, { title: $t("profile_manager.rename.failed"), buttons: { ok: $t("dialog.ok") } });
-			console.error(error);
-		}
-
-		// Update application profile mappings
-		for (const devices of Object.values(applicationProfiles)) {
-			if (devices[device.id] == oldId) devices[device.id] = newId;
-		}
-		applicationProfiles = applicationProfiles;
-
-		// Update folders structure
-		const oldFolder = oldId.includes("/") ? oldId.split("/")[0] : "";
-		const newFolder = newId.includes("/") ? newId.split("/")[0] : "";
-
-		// Remove from old folder
-		if (folders[oldFolder]) {
-			const index = folders[oldFolder].indexOf(oldId);
-			if (index != -1) {
-				folders[oldFolder].splice(index, 1);
-				if (folders[oldFolder].length == 0 && oldFolder != "") delete folders[oldFolder];
-			}
-		}
-
-		// Add to new folder
-		if (folders[newFolder]) folders[newFolder].push(newId);
-		else folders[newFolder] = [newId];
-
-		folders = folders;
-		renamingProfile = null;
-	}
-	$: if (renameInput) renameInput.focus();
-
-	async function duplicateProfile(id: string) {
-		let newId = id + $t("profile_manager.duplicate.suffix");
-
-		// Check if a profile with the new ID already exists
-		const allProfiles = Object.values(folders).flat();
-		let counter = 1;
-		while (allProfiles.includes(newId)) {
-			counter++;
-			newId = `${id}${$t("profile_manager.duplicate.suffix")} ${counter}`;
-		}
-
-		await invoke("rename_profile", { device: device.id, oldId: id, newId, retain: true });
-		await getProfiles(device);
-	}
-
-	let oldValue: string;
-	$: {
-		if (value == "opendeck_edit_profiles") {
-			if (oldValue) showPopup = true;
-			value = oldValue;
-		} else if (value && value != oldValue && (!profile || profile.id != value)) {
-			setProfile(value);
-			oldValue = value;
-		}
-	}
-
-	let showPopup: boolean = false;
-	let nameInput: HTMLInputElement;
-
-	let showApplicationManager: boolean = false;
-	let applications: string[];
-	let applicationProfiles: { [appName: string]: { [device: string]: string } };
+	// ---- App bindings: appName -> { deviceId -> profileId } ----
+	let applications: string[] = [];
+	let applicationProfiles: { [appName: string]: { [device: string]: string } } = {};
 	(async () => {
 		applications = await invoke("get_applications");
 		applicationProfiles = await invoke("get_application_profiles");
 	})();
 	listen("applications", ({ payload }: { payload: string[] }) => (applications = payload));
-	$: invoke("set_application_manager_open", { open: showApplicationManager });
+
+	const boundApp = (id: string, map = applicationProfiles) => Object.entries(map).find(([, devices]) => devices[device.id] == id)?.[0] ?? "";
+	const subtitle = (id: string) => {
+		const app = boundApp(id);
+		return app == "" ? $t("profile.unbound") : app == DEFAULT_APP ? $t("profile.default_binding") : `→ ${app}`;
+	};
+
+	function bind(id: string, app: string) {
+		const next = structuredClone(applicationProfiles);
+		for (const devices of Object.values(next)) if (devices[device.id] == id) delete devices[device.id];
+		if (app) (next[app] ||= {})[device.id] = id;
+		applicationProfiles = Object.fromEntries(Object.entries(next).filter(([, devices]) => Object.keys(devices).length > 0));
+		invoke("set_application_profiles", { value: applicationProfiles });
+	}
+
+	// ---- Manager dialog ----
+	let showManager = false;
+	$: invoke("set_application_manager_open", { open: showManager });
 	onDestroy(() => invoke("set_application_manager_open", { open: false }));
-	let applicationsAddAppName: string = "opendeck_select_application";
-	let applicationsAddProfile: string = "opendeck_select_profile";
-	$: {
-		if (applicationsAddAppName != "opendeck_select_application" && applicationsAddProfile != "opendeck_select_profile") {
-			applicationProfiles[applicationsAddAppName] ||= {};
-			applicationProfiles[applicationsAddAppName][device.id] = applicationsAddProfile;
-			applicationsAddAppName = "opendeck_select_application";
-			applicationsAddProfile = "opendeck_select_profile";
+
+	// Options for the app selector: running apps plus whatever is already bound.
+	$: appOptions = [...new Set([...applications, ...Object.keys(applicationProfiles)])].filter((a) => a != DEFAULT_APP).sort((a, b) => a.localeCompare(b));
+
+	let renameValues: { [id: string]: string } = {};
+	$: if (showManager) for (const id of ids) renameValues[id] ??= id;
+
+	const fail = (error: any, title: string) => message(String(error), { title, buttons: { ok: $t("dialog.ok") } });
+
+	async function rename(oldId: string) {
+		const newId = (renameValues[oldId] ?? "").trim();
+		if (!newId || newId == oldId) return (renameValues[oldId] = oldId);
+		if (ids.includes(newId)) {
+			renameValues[oldId] = oldId;
+			return fail($t("profile_manager.rename.exists", { id: newId }), $t("profile_manager.rename.failed"));
 		}
-	}
-	$: {
-		if (applicationProfiles) {
-			applicationProfiles = Object.fromEntries(
-				Object.entries(applicationProfiles).filter(([_, devices]) => Object.values(devices).filter((v) => v).length != 0),
-			);
-			invoke("set_application_profiles", { value: applicationProfiles });
+		const wasCurrent = profile.id == oldId;
+		try {
+			// A profile that is selected cannot be moved, so step away from it first.
+			if (wasCurrent) await setProfile(ids.find((id) => id != oldId) ?? oldId);
+			await invoke("rename_profile", { device: device.id, oldId, newId, retain: false });
+		} catch (error) {
+			renameValues[oldId] = oldId;
+			return fail(error, $t("profile_manager.rename.failed"));
 		}
+		const app = boundApp(oldId);
+		if (app) bind(oldId, "");
+		if (app) bind(newId, app);
+		delete renameValues[oldId];
+		renameValues[newId] = newId;
+		ids = ids.map((id) => (id == oldId ? newId : id)).sort();
+		if (wasCurrent) await setProfile(newId);
 	}
+
+	let armed: string | null = null;
+	async function remove(id: string) {
+		if (ids.length < 2) return;
+		if (armed != id) return (armed = id);
+		armed = null;
+		if (profile.id == id) await setProfile(ids.find((x) => x != id)!);
+		bind(id, "");
+		await invoke("delete_profile", { device: device.id, profile: id });
+		ids = ids.filter((x) => x != id);
+	}
+
+	async function duplicate(id: string) {
+		let newId = id + $t("profile_manager.duplicate.suffix");
+		for (let n = 2; ids.includes(newId); n++) newId = `${id}${$t("profile_manager.duplicate.suffix")} ${n}`;
+		await invoke("rename_profile", { device: device.id, oldId: id, newId, retain: true });
+		await loadProfiles();
+	}
+
+	let newName = "";
+	async function create() {
+		const name = newName.trim();
+		if (!name || ids.includes(name)) return;
+		newName = "";
+		await setProfile(name);
+	}
+
+	const hue = (n: string) => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 </script>
 
-<div class="flex flex-row items-center space-x-1" role="tablist" aria-label={$t("profile_manager.label")}>
-	{#each Object.values(folders).flat().sort() as id}
-		<button
-			role="tab"
-			aria-selected={value == id}
-			class="px-3 py-1 rounded-lg border border-neutral-600 transition-colors {value == id
-				? 'bg-neutral-600 text-white'
-				: 'bg-neutral-900 text-neutral-400 hover:bg-neutral-800'}"
-			on:click={() => (value = id)}
-		>
-			{id.includes("/") ? id.split("/")[1] : id}
+<svelte:window on:keydown={(event) => event.key == "Escape" && (showManager = false)} />
+
+<div class="flex items-center justify-between pl-2.5 pr-2 pt-2.5 pb-1 text-[11px] font-semibold text-neutral-400 whitespace-nowrap">
+	<span>② {$t("profile.title")}</span>
+	<button class="gear" on:click={() => (showManager = true)} title={$t("profile.manage")} aria-label={$t("profile.manage")}>⚙</button>
+</div>
+<div class="list" role="tablist" aria-label={$t("profile_manager.label")}>
+	{#each ids as id (id)}
+		<button role="tab" aria-selected={profile.id == id} class="it" class:on={profile.id == id} on:click={() => profile.id != id && setProfile(id)}>
+			<span class="bd" style="background: hsl({hue(id)} 45% 42%)">{[...id][0]}</span>
+			<span class="tx"><span class="tt">{id}</span><span class="sb">{subtitle(id)}</span></span>
 		</button>
 	{/each}
-	<button
-		class="px-3 py-1 rounded-lg border border-neutral-600 bg-neutral-900 text-neutral-400 hover:bg-neutral-800 transition-colors"
-		on:click={() => (value = "opendeck_edit_profiles")}
-	>
-		{$t("profile_manager.edit")}
-	</button>
 </div>
 
-<svelte:window
-	on:keydown={(event) => {
-		if (event.key == "Escape") {
-			if (showApplicationManager) showApplicationManager = false;
-			else if (renamingProfile) renamingProfile = null;
-			else showPopup = false;
-		}
-	}}
-/>
-
-<Popup show={showPopup} label="{device.name} {$t('profile_manager.profiles')}">
-	<button class="mr-1 float-right text-xl text-neutral-300" on:click={() => (showPopup = false)} aria-label={$t("settings.close")}>✕</button>
-	<h2 class="text-xl font-semibold text-neutral-300">{device.name}</h2>
-
-	<div class="flex flex-row mt-2 mb-1">
-		<input
-			bind:this={nameInput}
-			pattern="[a-zA-Z0-9_ ]+(\/[a-zA-Z0-9_ ]+)?"
-			class="grow p-2 text-neutral-300 invalid:text-red-400 bg-neutral-700 border-l border-y border-neutral-600 rounded-l-lg"
-			placeholder={$t("profile_manager.create.placeholder")}
-			aria-label={$t("profile_manager.create.label")}
-		/>
-
-		<button
-			on:click={async () => {
-				if (!nameInput.checkValidity() || !nameInput.value) return;
-				await setProfile(nameInput.value);
-				value = nameInput.value;
-				nameInput.value = "";
-				showPopup = false;
-			}}
-			class="px-4 text-neutral-300 bg-neutral-900 hover:bg-neutral-800 transition-colors border-r border-y border-neutral-600 rounded-r-lg"
-		>
-			{$t("profile_manager.create")}
-		</button>
-
-		<button
-			class="ml-2 px-4 flex items-center text-neutral-300 bg-neutral-900 hover:bg-neutral-800 transition-colors border border-neutral-600 rounded-lg"
-			on:click={() => (showApplicationManager = true)}
-			aria-label={$t("profile_manager.application_profiles")}
-		>
-			<Browsers size={24} />
-		</button>
-	</div>
-
-	<div class="divide-y divide-neutral-500!">
-		{#each Object.entries(folders).sort() as [id, profiles]}
-			{#if id && profiles.length}
-				<h4 class="py-2 font-bold text-lg text-neutral-300">{id}</h4>
-			{/if}
-			{#each profiles.sort() as profile}
-				<div class="flex flex-row items-center py-2 space-x-2" class:ml-6={id} class:pl-2={id}>
-					<input
-						type="radio"
-						bind:group={value}
-						value={profile}
-						disabled={renamingProfile == profile}
-						id={`profile-${encodeURIComponent(profile)}`}
-						aria-label={id ? profile.split("/")[1] : profile}
-					/>
-					{#if profile == renamingProfile}
-						<!-- prettier-ignore -->
-						<input
-							bind:this={renameInput}
-							bind:value={newId}
-							pattern="[a-zA-Z0-9_ ]+(\/[a-zA-Z0-9_ ]+)?"
-							class="grow px-2 py-1 text-neutral-300 invalid:text-red-400 bg-neutral-700 rounded"
-							placeholder='Profile name or "folder/name"'
-							on:keydown={(e) => {
-								if (e.key === "Enter") saveRenamedProfile(profile);
-							}}
-						/>
-						<button on:click={() => saveRenamedProfile(profile)} title={$t("profile_manager.save")} aria-label={$t("profile_manager.save")}>
-							<FloppyDisk size="20" class="text-green-500" />
-						</button>
-					{:else}
-						<label class="grow text-neutral-400" for={`profile-${encodeURIComponent(profile)}`}>{id ? profile.split("/")[1] : profile}</label>
-						<button on:click={() => duplicateProfile(profile)} title={$t("profile_manager.duplicate")} aria-label={$t("profile_manager.duplicate")}>
-							<Copy size="20" class="text-neutral-400" />
-						</button>
-						{#if profile != value}
-							<button on:click={() => (renamingProfile = newId = profile)} title={$t("profile_manager.rename")} aria-label={$t("profile_manager.rename")}>
-								<Pencil size="20" class="text-neutral-400" />
-							</button>
-							<button on:click={() => deleteProfile(profile)} title={$t("profile_manager.delete")} aria-label={$t("profile_manager.delete")}>
-								<Trash size="20" class="text-neutral-400" />
-							</button>
-						{/if}
-					{/if}
-				</div>
-			{/each}
+<Popup show={showManager} label={$t("profile.manage")}>
+	<div class="p-1">
+		<div class="flex items-start justify-between">
+			<h2 class="text-[15px] font-semibold text-neutral-200">{$t("profile.manage")}</h2>
+			<button class="text-xl text-neutral-300" on:click={() => (showManager = false)} aria-label={$t("settings.close")}>✕</button>
+		</div>
+		<p class="mt-1 mb-3 text-xs text-neutral-400">{$t("profile.manage.hint")}</p>
+		<div class="grid grid-cols-[150px_1fr_auto_auto] gap-2.5 items-center text-[11px] text-neutral-400">
+			<span>{$t("profile.name")}</span><span>{$t("profile.bound_app")}</span><span class="col-span-2"></span>
+		</div>
+		{#each ids as id (id)}
+			<div class="grid grid-cols-[150px_1fr_auto_auto] gap-2.5 items-center my-2">
+				<input
+					class="field"
+					bind:value={renameValues[id]}
+					on:change={() => rename(id)}
+					on:keydown={(e) => e.key == "Enter" && e.currentTarget.blur()}
+					aria-label={$t("profile_manager.rename")}
+				/>
+				<select class="field" value={boundApp(id)} on:change={(e) => bind(id, e.currentTarget.value)} aria-label={$t("profile.bound_app")}>
+					<option value="">{$t("profile.no_binding")}</option>
+					<option value={DEFAULT_APP}>{$t("profile.default_binding")}</option>
+					{#each appOptions as app}<option value={app}>{app}</option>{/each}
+				</select>
+				<button class="btn" on:click={() => duplicate(id)}>{$t("profile_manager.duplicate")}</button>
+				<button class="btn text-red-400 w-20" class:armed={armed == id} disabled={ids.length < 2} on:click={() => remove(id)} on:blur={() => armed == id && (armed = null)}>
+					{armed == id ? $t("profile.confirm_delete") : $t("profile_manager.delete")}
+				</button>
+			</div>
 		{/each}
+		<div class="flex gap-2.5 mt-4 pt-3 border-t border-[#3a3a40]">
+			<input class="field grow" bind:value={newName} on:keydown={(e) => e.key == "Enter" && create()} placeholder={$t("profile_manager.create.placeholder")} />
+			<button class="btn px-4" on:click={create}>{$t("profile_manager.create")}</button>
+		</div>
 	</div>
 </Popup>
 
-<Popup show={showApplicationManager} label={$t("profile_manager.application_profiles")}>
-	<svelte:fragment slot="header">
-		<button class="mr-1 float-right text-xl text-neutral-300" on:click={() => (showApplicationManager = false)} aria-label={$t("settings.close")}>✕</button>
-		<h2 class="text-xl font-semibold text-neutral-300">{device.name}</h2>
-		<span class="text-sm text-neutral-400">{$t("profile_manager.application_profiles.hint.1")}</span>
-		<span class="text-sm text-neutral-400">{$t("profile_manager.application_profiles.hint.2")}</span>
-	</svelte:fragment>
-
-	<table class="w-full text-neutral-300 divide-y divide-neutral-500!">
-		{#each Object.entries(applicationProfiles).sort( (a, b) => (a[0] == "opendeck_default" ? -1 : b[0] == "opendeck_default" ? 1 : a[0].localeCompare(b[0])), ) as [appName, devices]}
-			{#if devices[device.id]}
-				<tr class="h-12">
-					<td>{appName == "opendeck_default" ? $t("profile_manager.default_profile") : appName}:</td>
-					<td class="select-wrapper">
-						<select
-							bind:value={applicationProfiles[appName][device.id]}
-							class="w-full"
-							aria-label={$t("profile_manager.application_profiles.aria", {
-								name: appName == "opendeck_default" ? $t("profile_manager.default_profile") : appName,
-							})}
-						>
-							{#each Object.entries(folders) as [id, profiles]}
-								{#if id && profiles.length}
-									<optgroup label={id}>
-										{#each profiles as profile}
-											<option value={profile}>{profile.split("/")[1]}</option>
-										{/each}
-									</optgroup>
-								{:else}
-									{#each profiles as profile}
-										<option value={profile}>{profile}</option>
-									{/each}
-								{/if}
-							{/each}
-							<option disabled>──────────</option>
-							<option value={undefined}>{$t("profile_manager.remove_application")}</option>
-						</select>
-					</td>
-				</tr>
-			{/if}
-		{/each}
-		<tr class="h-12">
-			<td class="w-48 select-wrapper">
-				<select bind:value={applicationsAddAppName} class="w-full" aria-label={$t("profile_manager.select_application")}>
-					<option selected disabled value="opendeck_select_application">{$t("profile_manager.select_application.placeholder")}</option>
-					{#if !applicationProfiles["opendeck_default"] || !applicationProfiles["opendeck_default"][device.id]}
-						<option value="opendeck_default">{$t("profile_manager.default_profile")}</option>
-						{#if applications.filter((appName) => !applicationProfiles[appName] || !applicationProfiles[appName][device.id]).length > 0}
-							<option disabled>──────────</option>
-						{/if}
-					{/if}
-					{#each applications as appName}
-						{#if !applicationProfiles[appName] || !applicationProfiles[appName][device.id]}
-							<option value={appName}>{appName}</option>
-						{/if}
-					{/each}
-				</select>
-			</td>
-			<td class="w-96 select-wrapper">
-				<select bind:value={applicationsAddProfile} class="w-full" aria-label={$t("profile_manager.select_profile")}>
-					<option selected disabled value="opendeck_select_profile">{$t("profile_manager.select_profile.placeholder")}</option>
-					{#each Object.entries(folders) as [id, profiles]}
-						{#if id && profiles.length}
-							<optgroup label={id}>
-								{#each profiles as profile}
-									<option value={profile}>{profile.split("/")[1]}</option>
-								{/each}
-							</optgroup>
-						{:else}
-							{#each profiles as profile}
-								<option value={profile}>{profile}</option>
-							{/each}
-						{/if}
-					{/each}
-				</select>
-			</td>
-		</tr>
-	</table>
-</Popup>
+<style>
+	.gear {
+		padding: 1px 5px;
+		font-size: 13px;
+		color: #d4d4d8;
+		background: #2b2b30;
+		border: 1px solid #3a3a40;
+		border-radius: 6px;
+	}
+	.gear:hover {
+		background: #3a3a42;
+	}
+	.list {
+		flex: none;
+		height: var(--profile-height, 140px);
+		overflow-y: auto;
+	}
+	.it {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		width: calc(100% - 12px);
+		height: 40px;
+		margin: 3px 6px;
+		padding: 5px 6px;
+		text-align: left;
+		color: #8b8b94;
+		border: 1px solid transparent;
+		border-left: 3px solid transparent;
+		border-radius: 9px;
+	}
+	.it:hover {
+		background: #2d2d32;
+	}
+	.it.on {
+		color: #fff;
+		background: #242c3d;
+		border-color: #33415f;
+		border-left-color: #3b82f6;
+	}
+	.bd {
+		flex: none;
+		width: 26px;
+		height: 26px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 14px;
+		font-weight: 700;
+		color: #fff;
+		border-radius: 7px;
+	}
+	.tx {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		line-height: 1.25;
+	}
+	.tt,
+	.sb {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.tt {
+		font-size: 12px;
+	}
+	.sb {
+		font-size: 9.5px;
+		color: #6f6f78;
+	}
+	.it.on .sb {
+		color: #8fa3c8;
+	}
+	.field {
+		padding: 6px 8px;
+		font-size: 13px;
+		color: #d4d4d8;
+		background: #18181b;
+		border: 1px solid #3a3a40;
+		border-radius: 6px;
+	}
+	.btn {
+		padding: 6px 10px;
+		font-size: 12px;
+		color: #d4d4d8;
+		background: #2b2b30;
+		border: 1px solid #3a3a40;
+		border-radius: 6px;
+	}
+	.btn:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+	.btn.armed {
+		color: #fff;
+		background: #7f1d1d;
+	}
+</style>

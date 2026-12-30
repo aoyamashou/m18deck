@@ -8,12 +8,18 @@
 	import Key from "./Key.svelte";
 
 	import { t } from "$lib/i18n";
+	import { LED_ACTION, LED_POSITION } from "$lib/packs";
 	import { inspectedInstance, placeAction } from "$lib/propertyInspector";
 
 	import { invoke } from "@tauri-apps/api/core";
 	import { listen } from "@tauri-apps/api/event";
+	import type { Action } from "$lib/Action";
+	import type { Profile as ProfileT } from "$lib/Profile";
+	import { onDestroy } from "svelte";
 
-	const M18_KEY_COUNT = 18;
+	// M18: 15 LCD keys (3x5) + 3 hardware buttons below. Position 19 is a hidden slot holding the LED colours.
+	const LCD_KEYS = Array.from({ length: 15 }, (_, i) => i);
+	const BUTTONS = [15, 16, 17];
 
 	export let device: DeviceInfo;
 	export let profile: Profile;
@@ -108,137 +114,96 @@
 		$inspectedInstance = `${context.device}.${context.profile}.${context.controller}.${context.position}.0`;
 	});
 
-	$: overflowsX = device.columns > 8;
-	$: overflowsY = device.rows > 4;
+	// ---- LED bars: stored as a hidden "Set LED Colors" instance in each profile ----
+	const DEFAULT_LED = "#780000";
+	$: ledInstance = profile.keys[LED_POSITION];
+	$: ledSide = (index: number) => (ledInstance?.settings?.ledColors?.[index] as string | undefined) ?? DEFAULT_LED;
+	$: ledActive = !!ledInstance && $inspectedInstance == ledInstance.context;
 
-	// Grid navigation: track focused cell and compute row lengths for arrow key movement.
-	let focusedRow = 0;
-	let focusedCol = 0;
-
-	$: gridRowLengths = Array(device.rows).fill(device.columns);
-
-	function flatIndexFromRowCol(row: number, col: number): number {
-		let index = 0;
-		for (let r = 0; r < row; r++) index += gridRowLengths[r];
-		return index + col;
-	}
-
-	function rowColFromFlatIndex(flatIndex: number): [number, number] {
-		let remaining = flatIndex;
-		for (let r = 0; r < gridRowLengths.length; r++) {
-			if (remaining < gridRowLengths[r]) return [r, remaining];
-			remaining -= gridRowLengths[r];
+	async function openLeds() {
+		if (!profile.keys[LED_POSITION]) {
+			const categories: { [name: string]: { actions: Action[] } } = await invoke("get_categories");
+			const action = Object.values(categories).flatMap((c) => c.actions).find((a) => a.uuid == LED_ACTION);
+			if (!action) return;
+			const context = { device: device.id, profile: profile.id, controller: "Keypad", position: LED_POSITION };
+			const create: InstanceRequest = () => invoke("create_instance", { context, action });
+			profile.keys[LED_POSITION] = await withLatestState(context, create);
+			profile = profile;
 		}
-		return [0, 0];
+		const created = profile.keys[LED_POSITION];
+		if (created) $inspectedInstance = created.context;
 	}
 
-	function handleGridKeydown(event: KeyboardEvent) {
-		const target = event.target as HTMLElement;
-		if (target.getAttribute("role") !== "gridcell") return;
-		if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-
-		event.preventDefault();
-		event.stopPropagation();
-
-		let newRow = focusedRow;
-		let newCol = focusedCol;
-
-		switch (event.key) {
-			case "ArrowRight":
-				newCol = Math.min(focusedCol + 1, gridRowLengths[focusedRow] - 1);
-				break;
-			case "ArrowLeft":
-				newCol = Math.max(focusedCol - 1, 0);
-				break;
-			case "ArrowDown":
-				newRow = Math.min(focusedRow + 1, gridRowLengths.length - 1);
-				newCol = Math.min(focusedCol, gridRowLengths[newRow] - 1);
-				break;
-			case "ArrowUp":
-				newRow = Math.max(focusedRow - 1, 0);
-				newCol = Math.min(focusedCol, gridRowLengths[newRow] - 1);
-				break;
-			case "Home":
-				newCol = 0;
-				break;
-			case "End":
-				newCol = gridRowLengths[focusedRow] - 1;
-				break;
-		}
-
-		if (newRow === focusedRow && newCol === focusedCol) return;
-
-		focusedRow = newRow;
-		focusedCol = newCol;
-
-		const grid = event.currentTarget as HTMLElement;
-		const cells = grid.querySelectorAll("[role='gridcell']");
-		(cells[flatIndexFromRowCol(newRow, newCol)] as HTMLElement)?.focus();
-	}
-
-	function handleGridFocusin(event: FocusEvent) {
-		const grid = event.currentTarget as HTMLElement;
-		const cells = Array.from(grid.querySelectorAll("[role='gridcell']"));
-		const index = cells.indexOf(event.target as Element);
-		if (index === -1) return;
-		[focusedRow, focusedCol] = rowColFromFlatIndex(index);
-	}
+	// The LED settings page saves straight to the plugin, so re-read the colours while it is open.
+	const poll = setInterval(async () => {
+		if (!ledActive) return;
+		try {
+			const fresh: ProfileT = await invoke("get_selected_profile", { device: device.id });
+			if (fresh.id == profile.id && fresh.keys[LED_POSITION]) {
+				profile.keys[LED_POSITION] = { ...profile.keys[LED_POSITION]!, settings: fresh.keys[LED_POSITION]!.settings };
+				profile = profile;
+			}
+		} catch {}
+	}, 1000);
+	onDestroy(() => clearInterval(poll));
 </script>
 
 {#key device}
-	<span id="grid-description" class="sr-only">{$t("device_view.grid_description")}</span>
-	<div
-		class="flex flex-col justify-center grow px-16 py-6 overflow-auto"
-		class:items-center={device.columns <= 9}
-		class:hidden={selectedDevice != device.id}
-		class:device-fade-x={overflowsX && !overflowsY}
-		class:device-fade-y={overflowsY && !overflowsX}
-		class:device-fade-xy={overflowsX && overflowsY}
-		role="grid"
-		aria-label={device.name}
-		aria-describedby="grid-description"
-		tabindex="-1"
-		on:click={() => inspectedInstance.set(null)}
-		on:keyup={() => inspectedInstance.set(null)}
-		on:keydown|capture={handleGridKeydown}
-		on:focusin={handleGridFocusin}
-	>
-		<div class="flex flex-col" role="rowgroup">
-			{#each { length: device.rows } as _, r}
-				<div class="flex flex-row" role="row" class:mt-4={r == device.rows - 1 && device.rows > 3}>
-					{#each { length: device.columns } as _, c}
-						<!-- M18: 3x5 LCD keys + 3 bottom buttons (positions 15-17); positions 18-19 do not exist. -->
-						{#if r * device.columns + c < M18_KEY_COUNT}
-							<Key
-								context={{ device: device.id, profile: profile.id, controller: "Keypad", position: r * device.columns + c }}
-								bind:inslot={profile.keys[r * device.columns + c]}
-								on:dragover={handleDragOver}
-								on:drop={(event) => handleDrop(event, "Keypad", r * device.columns + c)}
-								on:dragstart={(event) => handleDragStart(event, "Keypad", r * device.columns + c)}
-								{handlePaste}
-								size={144}
-								label="{$t('device_view.key')} {String.fromCharCode(65 + r)}{c + 1}"
-								tabindex={focusedRow === r && focusedCol === c ? 0 : -1}
-							/>
-						{/if}
-					{/each}
-				</div>
-			{/each}
+	<div class="flex justify-center pt-3.5 select-none" class:hidden={selectedDevice != device.id}>
+		<div class="frame" role="grid" aria-label={device.name} tabindex="-1" on:click={() => inspectedInstance.set(null)} on:keyup={() => inspectedInstance.set(null)}>
+			<div class="grid grid-cols-[repeat(5,56px)] gap-2" role="rowgroup">
+				{#each LCD_KEYS as position (position)}
+					<Key
+						context={{ device: device.id, profile: profile.id, controller: "Keypad", position }}
+						bind:inslot={profile.keys[position]}
+						on:dragover={handleDragOver}
+						on:drop={(event) => handleDrop(event, "Keypad", position)}
+						on:dragstart={(event) => handleDragStart(event, "Keypad", position)}
+						{handlePaste}
+						size={144}
+						number={position + 1}
+						label="{$t('device_view.key')} {position + 1}"
+					/>
+				{/each}
+			</div>
+			<div class="flex items-center justify-center gap-2.5 mt-3.5">
+				<button class="led" class:on={ledActive} style="background:{ledSide(22)};color:{ledSide(22)}" title={$t("device_view.led")} aria-label={$t("device_view.led")} on:click|stopPropagation={openLeds}></button>
+				{#each BUTTONS as position (position)}
+					<Key
+						context={{ device: device.id, profile: profile.id, controller: "Keypad", position }}
+						bind:inslot={profile.keys[position]}
+						on:dragover={handleDragOver}
+						on:drop={(event) => handleDrop(event, "Keypad", position)}
+						on:dragstart={(event) => handleDragStart(event, "Keypad", position)}
+						{handlePaste}
+						size={144}
+						round
+						number={position + 1}
+						label="{$t('device_view.key')} {position + 1}"
+					/>
+				{/each}
+				<button class="led" class:on={ledActive} style="background:{ledSide(23)};color:{ledSide(23)}" title={$t("device_view.led")} aria-label={$t("device_view.led")} on:click|stopPropagation={openLeds}></button>
+			</div>
 		</div>
 	</div>
 {/key}
 
 <style>
-	.device-fade-x {
-		mask-image: linear-gradient(to right, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent);
+	.frame {
+		width: 348px;
+		padding: 18px 16px 14px;
+		background: #202024;
+		border: 2px solid #5a5a63;
+		border-radius: 20px;
 	}
-	.device-fade-y {
-		mask-image: linear-gradient(to bottom, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent);
+	.led {
+		width: 34px;
+		height: 5px;
+		border-radius: 3px;
+		box-shadow: 0 0 8px currentColor;
 	}
-	.device-fade-xy {
-		mask-image:
-			linear-gradient(to right, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent),
-			linear-gradient(to bottom, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent);
-		mask-composite: intersect;
+	.led.on {
+		outline: 2px solid #3b82f6;
+		outline-offset: 3px;
 	}
 </style>

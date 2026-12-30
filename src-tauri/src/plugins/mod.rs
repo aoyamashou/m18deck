@@ -294,6 +294,25 @@ pub fn resolve_plugin_entry(entry: &path::Path) -> std::io::Result<Option<path::
 	Ok(fs::metadata(&path)?.is_dir().then_some(path))
 }
 
+/// Start every plugin in the plugins directory that is not running yet (e.g. a newly dropped-in plugin pack).
+/// Returns the ids of the plugins that were started.
+pub async fn rescan_plugins(spawner_tx: mpsc::Sender<SpawnRequest>) -> Vec<String> {
+	let mut started = vec![];
+	let Ok(entries) = fs::read_dir(config_dir().join("plugins")) else { return started };
+	for entry in entries.flatten() {
+		let Ok(Some(path)) = resolve_plugin_entry(&entry.path()) else { continue };
+		let id = path.file_name().unwrap().to_str().unwrap().to_owned();
+		if INSTANCES.lock().await.contains_key(&id) {
+			continue;
+		}
+		match initialise_plugin(path.clone(), spawner_tx.clone()).await {
+			Ok(()) => started.push(id),
+			Err(error) => warn!("Failed to initialise plugin at {}: {:#}", path.display(), error),
+		}
+	}
+	started
+}
+
 /// Initialise plugins from the plugins directory.
 pub fn initialise_plugins() {
 	tokio::spawn(init_websocket_server());

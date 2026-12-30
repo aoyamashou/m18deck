@@ -51,7 +51,7 @@
 </script>
 
 <button
-	class="px-3 py-1 text-sm text-neutral-300 bg-neutral-700 hover:bg-neutral-600 transition-colors border border-neutral-600 rounded-lg"
+	class="w-full py-1 text-xs text-neutral-300 bg-[#2b2b30] hover:bg-[#34343b] transition-colors border border-[#3a3a40] rounded-lg"
 	on:click={() => (showPopup = true)}
 >
 	{$t("settings.button")}

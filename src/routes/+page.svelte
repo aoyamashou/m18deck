@@ -2,8 +2,9 @@
 	import type { DeviceInfo } from "$lib/DeviceInfo";
 	import type { Profile } from "$lib/Profile";
 
+	import { t } from "$lib/i18n";
 	import { initPortBase } from "$lib/ports";
-	import { actionList, deviceSelector, profileManager } from "$lib/singletons";
+	import { deviceSelector, profileManager } from "$lib/singletons";
 
 	import ActionList from "../components/ActionList.svelte";
 	import DeviceSelector from "../components/DeviceSelector.svelte";
@@ -19,42 +20,83 @@
 	let selectedProfiles: { [id: string]: Profile } = {};
 
 	initPortBase();
+
+	// Drag the divider between the profile list and the plugin-pack list.
+	let profileHeight = 140;
+	function dragSplit(event: MouseEvent) {
+		event.preventDefault();
+		const y0 = event.clientY;
+		const h0 = profileHeight;
+		const move = (e: MouseEvent) => (profileHeight = Math.max(46, Math.min(300, h0 + e.clientY - y0)));
+		const up = () => {
+			document.removeEventListener("mousemove", move);
+			document.removeEventListener("mouseup", up);
+		};
+		document.addEventListener("mousemove", move);
+		document.addEventListener("mouseup", up);
+	}
 </script>
 
 <svelte:window on:dragover={(event) => event.preventDefault()} on:drop={(event) => event.preventDefault()} />
 
-<div class="flex flex-row h-screen">
-	<div class="flex flex-col grow min-w-0">
-		<nav class="flex flex-row justify-between items-center p-3">
-			<div class="flex flex-col items-start space-y-1">
-				<DeviceSelector bind:devices bind:value={selectedDevice} bind:selectedProfiles bind:this={$deviceSelector} />
-				{#key selectedDevice}
-					{#if selectedDevice && devices[selectedDevice]}
-						<ProfileManager bind:device={devices[selectedDevice]} bind:profile={selectedProfiles[selectedDevice]} bind:this={$profileManager} />
-					{/if}
-				{/key}
-			</div>
+<DeviceSelector bind:devices bind:value={selectedDevice} bind:selectedProfiles bind:this={$deviceSelector} />
 
-			<div class="flex flex-row items-center space-x-2" class:mr-4={Object.keys(devices).length > 0}>
-				<PluginManager />
-				<SettingsView />
-			</div>
-		</nav>
-
-		{#if Object.keys(devices).length > 0 && selectedProfiles}
+<div class="relative flex flex-row h-screen overflow-hidden text-[13px] text-neutral-300 bg-[#1f1f22]" style="--profile-height: {profileHeight}px">
+	{#if selectedDevice && devices[selectedDevice] && selectedProfiles[selectedDevice]}
+		<section class="flex flex-col w-[400px] shrink-0 min-h-0 border-r border-[#3a3a40]">
+			<h3 class="px-2.5 pt-2.5 pb-1.5 text-[11px] font-semibold text-neutral-400 whitespace-nowrap">① {$t("device.title")} · {devices[selectedDevice].name}</h3>
 			{#each Object.entries(devices) as [id, device]}
 				{#if device && selectedProfiles[id]}
 					<DeviceView bind:device bind:profile={selectedProfiles[id]} bind:selectedDevice />
 				{/if}
 			{/each}
+			<PropertyInspectorView bind:device={devices[selectedDevice]} bind:profile={selectedProfiles[selectedDevice]} />
+		</section>
 
-			{#if selectedProfiles[selectedDevice]}
-				<PropertyInspectorView bind:device={devices[selectedDevice]} bind:profile={selectedProfiles[selectedDevice]} />
-			{/if}
-		{:else}
-			<NoDevicesDetected />
-		{/if}
-	</div>
+		<section class="flex flex-col w-[156px] shrink-0 min-h-0 bg-[#212124] border-r border-[#3a3a40]">
+			{#key selectedDevice}
+				<ProfileManager bind:device={devices[selectedDevice]} bind:profile={selectedProfiles[selectedDevice]} bind:this={$profileManager} />
+			{/key}
+			<!-- svelte-ignore a11y-no-static-element-interactions -->
+			<div class="split" on:mousedown={dragSplit} title={$t("packs.drag_hint")}></div>
+			<PluginManager />
+			<div class="p-1.5 border-t border-[#3a3a40]"><SettingsView /></div>
+		</section>
 
-	<ActionList bind:this={$actionList} />
+		<ActionList />
+	{:else}
+		<NoDevicesDetected />
+	{/if}
 </div>
+
+<style>
+	.split {
+		position: relative;
+		flex: none;
+		height: 9px;
+		margin-top: 4px;
+		cursor: row-resize;
+	}
+	.split::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 4px;
+		border-top: 1px solid #3a3a40;
+	}
+	.split::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		top: 2px;
+		width: 28px;
+		height: 5px;
+		margin-left: -14px;
+		background: #3f3f48;
+		border-radius: 3px;
+	}
+	.split:hover::after {
+		background: #3b82f6;
+	}
+</style>

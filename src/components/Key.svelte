@@ -23,6 +23,9 @@
 	export let label: string = "";
 	export let tabindex: number = 0;
 	export let role: string = "gridcell";
+	// Round (hardware button) instead of square (LCD key), and the number printed in an empty key.
+	export let round: boolean = false;
+	export let number: number | null = null;
 
 	// One-way binding for slot data.
 	export let inslot: ActionInstance | null;
@@ -37,7 +40,6 @@
 	$: update(inslot);
 
 	export let active: boolean = true;
-	export let scale: number = 1;
 	let pressed: boolean = false;
 
 	let state: ActionState | undefined;
@@ -183,13 +185,14 @@
 		label + (slot ? ": " + slot.action.name + (state?.show && (state?.text_override || state?.text) ? " - " + (state.text_override || state.text) : "") : "");
 </script>
 
-<div class="relative" style={`transform: scale(${(112 /* desired inner size */ / size) * scale});`}>
+<div class="relative w-14 h-14 shrink-0 group">
 	<canvas
 		bind:this={canvas}
-		class="relative border-3 border-neutral-700 rounded-3xl outline-none outline-offset-2 outline-blue-500"
-		style={`margin: ${-((size + 3 * 2 /* border */ - 132) /* desired outer size */ / 2)}px;`}
+		class="block w-full h-full border-[1.5px] outline-none outline-offset-2 outline-blue-500 {round ? 'rounded-full' : 'rounded-[10px]'} {slot
+			? 'border-solid border-[#4b4b55] bg-black'
+			: 'border-dashed border-[#5a5a63] bg-[#18181b]'}"
+		class:outline-2={active && ((slot && $inspectedInstance == slot.context) || (context && $inspectedInstance == context))}
 		class:outline-solid={active && ((slot && $inspectedInstance == slot.context) || (context && $inspectedInstance == context))}
-		class:bg-black={slot != null}
 		{width}
 		{height}
 		draggable={slot != null}
@@ -217,6 +220,12 @@
 		on:focus={onfocus}
 		on:contextmenu={contextMenu}
 	/>
+	{#if !slot && number != null}
+		<span class="absolute top-0.5 left-1.5 text-[9px] text-neutral-600 pointer-events-none {round ? 'left-1/2 -translate-x-1/2 top-0' : ''}">{number}</span>
+	{/if}
+	{#if slot}
+		<button class="absolute top-0 right-1 hidden group-hover:block text-xs leading-none text-red-400" on:click|stopPropagation={clear} aria-label={$t("key.delete")}>✕</button>
+	{/if}
 </div>
 
 {#if $openContextMenu && $openContextMenu?.context == context}

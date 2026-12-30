@@ -104,55 +104,6 @@
 			closePopup(data.payload);
 		} else if (data.event == "openUrl") {
 			invoke("open_url", { url: data.payload });
-		} else if (data.event == "fetch") {
-			function combineUint8Arrays(arrays: Uint8Array[]): Uint8Array {
-				const totalLength = arrays.reduce((acc, curr) => acc + curr.length, 0);
-				let mergedArray = new Uint8Array(totalLength);
-				let offset = 0;
-
-				arrays.forEach((item) => {
-					mergedArray.set(item, offset);
-					offset += item.length;
-				});
-
-				return mergedArray;
-			}
-
-			window
-				// @ts-expect-error
-				.fetchCORS(...data.payload.args)
-				.then(async (response: Response) => {
-					const chunks = [];
-					if (response.body) {
-						const reader = response.body.getReader();
-						while (true) {
-							const { done, value } = await reader.read();
-							if (done) break;
-							chunks.push(value);
-						}
-					}
-					const body = combineUint8Arrays(chunks);
-
-					iframes[data.payload.context]?.contentWindow?.postMessage(
-						{
-							event: "fetchResponse",
-							payload: {
-								id: data.payload.id,
-								response: {
-									url: response.url,
-									body,
-									headers: response.headers.entries().toArray(),
-									status: response.status,
-									statusText: response.statusText,
-								},
-							},
-						},
-						getWebserverUrl(),
-					);
-				})
-				.catch((error: any) => {
-					iframes[data.payload.context]?.contentWindow?.postMessage({ event: "fetchError", payload: { id: data.payload.id, error } }, getWebserverUrl());
-				});
 		}
 	});
 
@@ -179,7 +130,7 @@
 	}}
 />
 
-<div class="grow min-h-64 max-h-96 overflow-auto bg-neutral-800 border-t border-neutral-700" bind:this={iframeContainer}>
+<div class="flex-1 min-h-0 w-[348px] mx-auto mt-3 mb-2.5 overflow-auto bg-[#262629] border border-[#3a3a40] rounded-lg" bind:this={iframeContainer}>
 	<button
 		bind:this={iframeClosePopup}
 		on:click={() => closePopup(iframePopupsOpen[iframePopupsOpen.length - 1])}
@@ -187,6 +138,17 @@
 	>
 		✕
 	</button>
+	{#if !$inspectedInstance}
+		<div class="p-3 text-[13px] text-neutral-400">
+			<div class="mb-1.5 font-semibold text-neutral-200">{$t("property_inspector.title")}</div>
+			{$t("property_inspector.hint")}
+		</div>
+	{:else if typeof $inspectedInstance != "string" || !instances.some((i) => i.context == $inspectedInstance && i.action.property_inspector)}
+		<div class="p-3 text-[13px] text-neutral-400">
+			<div class="mb-1.5 font-semibold text-neutral-200">{$t("property_inspector.title")}</div>
+			{typeof $inspectedInstance == "string" ? $t("property_inspector.none") : $t("property_inspector.empty")}
+		</div>
+	{/if}
 	{#each instances as instance (instance.context)}
 		{#if instance.action.property_inspector}
 			<iframe

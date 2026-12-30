@@ -1,6 +1,6 @@
 use super::Error;
 
-use crate::plugins::{SpawnRequest, deactivate_plugin, initialise_plugin};
+use crate::plugins::{SpawnRequest, deactivate_plugin, initialise_plugin, rescan_plugins};
 use crate::shared::{config_dir, log_dir};
 use crate::store::profiles::{acquire_locks, get_instance};
 
@@ -175,6 +175,17 @@ pub async fn reload_plugin(app: AppHandle, id: String) {
 	if let Some(window) = app.get_webview_window("main") {
 		let _ = window.emit("plugin_reloaded", &id);
 	}
+}
+
+/// Start plugin packs that were added to the plugins directory since launch. Returns the ids that were started.
+#[command]
+pub async fn reload_plugin_packs(app: AppHandle) -> Vec<String> {
+	let tx = (*app.state::<mpsc::Sender<SpawnRequest>>()).clone();
+	let started = rescan_plugins(tx).await;
+	for id in &started {
+		send_will_appear(id).await;
+	}
+	started
 }
 
 #[command]

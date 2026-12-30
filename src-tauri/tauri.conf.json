@@ -35,11 +35,9 @@
 			{
 				"title": "M18Deck",
 				"fullscreen": false,
-				"resizable": true,
-				"width": 800,
-				"height": 600,
-				"minWidth": 800,
-				"minHeight": 600,
+				"resizable": false,
+				"width": 880,
+				"height": 580,
 				"center": true,
 				"dragDropEnabled": false
 			}

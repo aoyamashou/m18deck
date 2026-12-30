@@ -82,6 +82,7 @@ async fn main() {
 			frontend::plugins::install_plugin,
 			frontend::plugins::remove_plugin,
 			frontend::plugins::reload_plugin,
+			frontend::plugins::reload_plugin_packs,
 			frontend::plugins::show_settings_interface,
 			frontend::settings::get_settings,
 			frontend::settings::set_settings,

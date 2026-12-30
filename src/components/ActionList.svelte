@@ -5,11 +5,12 @@
 
 	import { t } from "$lib/i18n";
 	import { getWebserverUrl } from "$lib/ports";
-	import { copiedItem } from "$lib/propertyInspector";
+	import { copiedItem, inspectedInstance, placeAction } from "$lib/propertyInspector";
 	import { localisations } from "$lib/settings";
 	import { PRODUCT_NAME } from "$lib/singletons";
 
 	import { invoke } from "@tauri-apps/api/core";
+	import { onMount } from "svelte";
 
 	let categories: { [name: string]: { icon?: string; actions: Action[] } } = {};
 	let plugins: any[] = [];
@@ -19,19 +20,56 @@
 	}
 	reload();
 
+	// Recently used actions (most recent first), kept across restarts.
+	const RECENT_KEY = "m18deck.recentActions";
+	const RECENT_MAX = 6;
+	type ActionRef = { plugin: string; uuid: string };
+	let recent: ActionRef[] = [];
+	try {
+		recent = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+	} catch {}
+	function recordRecent(action: Action) {
+		recent = [{ plugin: action.plugin, uuid: action.uuid }, ...recent.filter((r) => r.uuid != action.uuid || r.plugin != action.plugin)].slice(0, RECENT_MAX);
+		localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+	}
+
+	// Place an action into the selected empty key.
+	async function place(action: Action) {
+		const target = $inspectedInstance;
+		if (!target || typeof target == "string" || !$placeAction) return;
+		recordRecent(action);
+		await $placeAction(target, action);
+	}
+
 	let query: string = "";
-	let filteredCategories: [string, { icon?: string; actions: Action[] }][] = [];
+	let searchInput: HTMLInputElement;
+	onMount(() => searchInput?.focus());
+
+	type Section = { name: string; icon?: string; actions: Action[]; recent: boolean };
+	let sections: Section[] = [];
 	$: {
 		let lowerCaseQuery = query.toLowerCase().trim();
-		filteredCategories = Object.entries(categories)
+		const filtered: Section[] = Object.entries(categories)
 			.sort((a, b) => (a[0] == PRODUCT_NAME ? -1 : b[0] == PRODUCT_NAME ? 1 : a[0].localeCompare(b[0])))
-			.map(([categoryName, { icon, actions }]): [string, { icon?: string; actions: Action[] }] => {
-				if (!categoryName.toLowerCase().includes(lowerCaseQuery)) {
-					actions = actions.filter((action) => action.name.toLowerCase().includes(lowerCaseQuery));
+			.map(([name, { icon, actions }]) => {
+				if (!name.toLowerCase().includes(lowerCaseQuery)) {
+					actions = actions.filter((action) =>
+						(($localisations?.[action.plugin]?.[action.uuid]?.Name ?? action.name) as string).toLowerCase().includes(lowerCaseQuery),
+					);
 				}
-				return [categoryName, { icon, actions }];
+				return { name, icon, actions, recent: false };
 			})
-			.filter(([_, { actions }]) => actions.length > 0);
+			.filter(({ actions }) => actions.length > 0);
+		const all = Object.values(categories).flatMap((c) => c.actions);
+		const recentActions = recent.map((r) => all.find((a) => a.plugin == r.plugin && a.uuid == r.uuid)).filter((a): a is Action => !!a);
+		sections = !lowerCaseQuery && recentActions.length ? [{ name: $t("action_list.recent"), actions: recentActions, recent: true }, ...filtered] : filtered;
+	}
+
+	function handleSearchKeydown(event: KeyboardEvent) {
+		if (event.key == "Enter") {
+			const first = sections.find((s) => !s.recent)?.actions[0];
+			if (first) place(first);
+		}
 	}
 
 	function handleListKeydown(event: KeyboardEvent) {
@@ -79,15 +117,24 @@
 <div class="flex flex-col w-[18rem] h-full bg-neutral-900 border-l border-neutral-700">
 	<div class="flex flex-row items-center m-2 bg-neutral-700 border border-neutral-600 rounded-lg">
 		<MagnifyingGlass size="13" class="ml-2 mr-1 text-neutral-300" />
-		<input bind:value={query} class="w-full p-1 text-sm text-neutral-300" placeholder={$t("action_list.search_placeholder")} type="search" spellcheck="false" />
+		<input
+			bind:this={searchInput}
+			bind:value={query}
+			on:keydown={handleSearchKeydown}
+			class="w-full p-1 text-sm text-neutral-300"
+			placeholder={$t("action_list.search_placeholder")}
+			type="search"
+			spellcheck="false"
+		/>
 	</div>
 
 	<span id="action-list-hint" class="sr-only">{$t("action_list.hint")}</span>
+	<span class="mx-3 mb-1 text-xs text-neutral-500">{$t("action_list.place_hint")}</span>
 	<div class="grow overflow-auto select-none divide-y divide-neutral-800!">
-		{#each filteredCategories as [name, { icon, actions }]}
-			<details open>
+		{#each sections as { name, icon, actions, recent: isRecent }}
+			<details open={isRecent || query.trim() != ""}>
 				<summary class="pl-4 py-3 text-lg font-semibold text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer">
-					{#if icon || (actions[0] && plugins.find((x) => x.id == actions[0].plugin) && categories[name].actions.every((x) => x.plugin == actions[0].plugin))}
+					{#if !isRecent && (icon || (actions[0] && plugins.find((x) => x.id == actions[0].plugin) && categories[name].actions.every((x) => x.plugin == actions[0].plugin)))}
 						<img
 							src={icon
 								? !icon.startsWith("opendeck/")
@@ -114,7 +161,9 @@
 								if (!event.dataTransfer) return;
 								event.dataTransfer.effectAllowed = "copy";
 								event.dataTransfer.setData("action", JSON.stringify(action));
+								recordRecent(action);
 							}}
+							on:dblclick={() => place(action)}
 							on:keydown={(event) => {
 								if ((event.ctrlKey || event.metaKey) && event.key == "c") {
 									copiedItem.set({ type: "action", action });

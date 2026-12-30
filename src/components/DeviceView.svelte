@@ -8,7 +8,7 @@
 	import Key from "./Key.svelte";
 
 	import { t } from "$lib/i18n";
-	import { inspectedInstance, inspectedParentAction } from "$lib/propertyInspector";
+	import { inspectedInstance, inspectedParentAction, placeAction } from "$lib/propertyInspector";
 
 	import { invoke } from "@tauri-apps/api/core";
 	import { listen } from "@tauri-apps/api/event";
@@ -100,6 +100,13 @@
 			profile = profile;
 		}
 	}
+
+	// Let the action list place an action into the currently selected empty key.
+	placeAction.set(async (context, action) => {
+		if (context.device != device.id) return;
+		await handlePaste({ type: "action", action }, context);
+		$inspectedInstance = `${context.device}.${context.profile}.${context.controller}.${context.position}.0`;
+	});
 
 	$: overflowsX = Math.max(device.columns, device.encoders, device.touchpoints) > 8;
 	$: overflowsY = device.rows + Math.min(device.encoders, 1) + Math.min(device.touchpoints, 1) > 4;

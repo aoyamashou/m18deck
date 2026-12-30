@@ -74,16 +74,8 @@
 			<label for="settings-language" class="text-neutral-400">{$t("settings.language")}</label>
 			<div class="select-wrapper">
 				<select bind:value={$settings.language} class="w-auto pr-10!" id="settings-language">
-					<option value="de">Deutsch</option>
 					<option value="en">English</option>
-					<option value="es">Español</option>
-					<option value="fr">Français</option>
-					<option value="pt_BR">Português (Brasil)</option>
-					<option value="sv">Svenska</option>
-					<option value="uk">Українська</option>
-					<option value="zh_CN">中文</option>
-					<option value="ja">日本語</option>
-					<option value="ko">한국어</option>
+					<option value="zh_CN">简体中文</option>
 				</select>
 			</div>
 			<Tooltip>
@@ -139,37 +131,11 @@
 		</div>
 
 		<div class="flex flex-row items-center m-2 space-x-2">
-			<label for="settings-updatecheck" class="text-neutral-400">{$t("settings.updatecheck")}</label>
-			<input type="checkbox" bind:checked={$settings.updatecheck} id="settings-updatecheck" />
-		</div>
-
-		<div class="flex flex-row items-center m-2 space-x-2">
-			<label for="settings-statistics" class="text-neutral-400">{$t("settings.statistics")}</label>
-			<input type="checkbox" bind:checked={$settings.statistics} id="settings-statistics" />
-		</div>
-
-		{#if !buildInfo?.split("</summary>")[0]?.includes("windows")}
-			<div class="flex flex-row items-center m-2 space-x-2">
-				<label for="settings-separatewine" class="text-neutral-400">{$t("settings.separatewine")}</label>
-				<input type="checkbox" bind:checked={$settings.separatewine} id="settings-separatewine" />
-				<Tooltip>
-					{$t("settings.separatewine.tooltip", { PRODUCT_NAME })}
-				</Tooltip>
-			</div>
-		{/if}
-
-		<div class="flex flex-row items-center m-2 space-x-2">
 			<label for="settings-developer" class="text-neutral-400">{$t("settings.developer")}</label>
 			<input type="checkbox" bind:checked={$settings.developer} id="settings-developer" />
 			<Tooltip>
 				{$t("settings.developer.tooltip")}
 			</Tooltip>
-		</div>
-
-		<div class="flex flex-row items-center m-2 space-x-2">
-			<label for="settings-disableelgato" class="text-neutral-400">{$t("settings.disableelgato")}</label>
-			<input type="checkbox" bind:checked={$settings.disableelgato} id="settings-disableelgato" />
-			<Tooltip>{$t("settings.disableelgato.tooltip")}</Tooltip>
 		</div>
 	{/if}
 
@@ -209,20 +175,4 @@
 			{@html buildInfo}
 		</span>
 	</div>
-
-	<svelte:fragment slot="footer">
-		<div class="flex flex-row items-center mt-4 text-sm text-neutral-400">
-			<span class="mr-1">
-				{$t("settings.footer.1")}
-				<button on:click={() => invoke("open_url", { url: "https://github.com/nekename/OpenDeck" })} class="underline">{$t("settings.footer.2")}</button>
-			</span>
-			<Star weight="fill" fill="yellow" />
-			<span class="mx-1">
-				{$t("settings.footer.3")}
-				<button on:click={() => invoke("open_url", { url: "https://github.com/sponsors/nekename" })} class="underline">{$t("settings.footer.4")}</button>
-			</span>
-			<Heart weight="fill" fill="fuchsia" />
-			<span class="ml-1">{$t("settings.footer.5")}</span>
-		</div>
-	</svelte:fragment>
 </Popup>

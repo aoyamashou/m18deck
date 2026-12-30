@@ -69,3 +69,5 @@
 
 - 步骤 1a（分支 `m18deck-slim`）：已删 `elgato.rs`、`elgato-streamdeck`/`hidapi` 依赖、遥测（aptabase）、内置 Multi/Toggle Action 入口；`cargo check` 通过。
 - 刻意保留（避免大改）：Multi/Toggle 的内部处理代码（已无入口，成死代码）、`encoder_layouts`（依赖 `streamdeck-strip-render`，插件编码器渲染用）、`disableelgato`/`statistics` 设置字段（待步骤 2/3 随界面一起清理）。
+- 步骤 2/3（已实现，见下方 commit）：应用名 M18Deck、Bundle ID `im.ryou.m18deck`；首次启动自动把旧 `opendeck` 配置复制到新目录（旧目录保留不动）；仅 English / 简体中文（默认简体中文）；设置页去掉 Elgato/Wine/统计/更新检查/赞助；移除自动更新检查；插件管理只留本地安装；动作列表：自动聚焦搜索、分类默认折叠、搜索时自动展开、最近使用、双击或搜索框回车放入选中的空按键。
+- 实机验证：M18 识别、布局、Profile 切换、中文界面、双击/回车放置均通过。

@@ -34,7 +34,7 @@ pub fn init_application_watcher() {
 			if APPLICATION_MANAGER_OPEN.load(Ordering::Relaxed) || !APPLICATION_PROFILES.read().await.value.is_empty() {
 				let app_name = if let Ok(Ok(win)) = tokio::task::spawn_blocking(get_active_window).await {
 					let mut applications = APPLICATIONS.write().await;
-					if !applications.contains(&win.app_name) && !win.app_name.to_lowercase().starts_with(&crate::shared::PRODUCT_NAME.to_lowercase()) && !win.app_name.trim().is_empty() {
+					if !applications.contains(&win.app_name) && !win.app_name.to_lowercase().starts_with(&crate::shared::PRODUCT_NAME.to_lowercase()) && !win.app_name.eq_ignore_ascii_case("opendeck") && !win.app_name.trim().is_empty() {
 						applications.push(win.app_name.clone());
 						let _ = app_handle.get_webview_window("main").unwrap().emit("applications", applications.clone());
 					}

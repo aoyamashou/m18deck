@@ -27,7 +27,7 @@
 			}
 		},
 		"publisher": "Aman Khanna (nekename)",
-		"shortDescription": "Use stream controllers",
+		"shortDescription": "Mirabox M18 controller",
 		"longDescription": "OpenDeck is a desktop application for using stream controller devices like the Elgato Stream Deck. OpenDeck supports plugins made for the original Stream Deck SDK, allowing many plugins made for the Elgato software ecosystem to be used.",
 		"category": "Productivity",
 		"icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
@@ -36,9 +36,9 @@
 			"signingIdentity": "-"
 		}
 	},
-	"productName": "OpenDeck",
+	"productName": "M18Deck",
 	"mainBinaryName": "opendeck",
-	"identifier": "opendeck",
+	"identifier": "im.ryou.m18deck",
 	"plugins": {
 		"deep-link": {
 			"desktop": {
@@ -49,7 +49,7 @@
 	"app": {
 		"windows": [
 			{
-				"title": "OpenDeck",
+				"title": "M18Deck",
 				"fullscreen": false,
 				"resizable": true,
 				"width": 800,

@@ -26,3 +26,6 @@ globalThis.addEventListener("blur", () => openContextMenu.set(null));
 
 export type CopiedItem = { type: "instance"; source: Context } | { type: "action"; action: Action };
 export const copiedItem: Writable<CopiedItem | null> = writable(null);
+
+// Registered by DeviceView: places an action into an empty key (used by double-click / Enter in the action list).
+export const placeAction: Writable<((context: Context, action: Action) => Promise<void>) | null> = writable(null);

@@ -140,6 +140,18 @@ async fn main() {
 				let _ = std::fs::rename(old, app.path().app_config_dir().unwrap());
 			}
 
+			// One-time migration: copy the previous OpenDeck configuration into the M18Deck config directory.
+			let new_config = app.path().app_config_dir().unwrap();
+			if !new_config.exists() {
+				let legacy = app.path().config_dir().unwrap().join("opendeck");
+				if legacy.exists() {
+					match shared::copy_dir(&legacy, &new_config) {
+						Ok(()) => log::info!("Migrated configuration from {}", legacy.display()),
+						Err(error) => log::error!("Failed to migrate configuration from {}: {error}", legacy.display()),
+					}
+				}
+			}
+
 			let mut settings = store::get_settings();
 			use std::cmp::Ordering;
 			use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -164,40 +176,9 @@ async fn main() {
 					return Ok(());
 				}
 				Ordering::Greater => {
-					let old_version = settings.value.version.clone();
 					settings.value.version = built_info::PKG_VERSION.to_owned();
 					if let Err(error) = settings.save() {
 						log::error!("Failed to save settings: {error}");
-					}
-					if old_version == "0.0.0" {
-						app.dialog()
-							.message(format!(
-								r#"Thanks for installing {PRODUCT_NAME}!
-If you have any issues, please reach out on any of the support channels listed on GitHub (and make sure to star the project while you're there!).
-
-Some minimal statistics (such as operating system and plugins installed) will be collected from the next time the app starts.
-If you do not wish to support development in this way, please disable statistics in the settings.
-
-Enjoy!"#,
-							))
-							.title(format!("{PRODUCT_NAME} has successfully been installed"))
-							.kind(MessageDialogKind::Info)
-							.show(|_| ());
-						settings.value.statistics = false;
-					} else {
-						app.dialog()
-							.message(format!(
-								r#"{PRODUCT_NAME} has been updated to v{}!
-Every update brings features, bug fixes, and other improvements, which I spend my time implementing for free.
-
-If you spent $125 on your hardware, please consider spending $10 on the software that makes it work.
-You can donate to support development with just a few clicks on GitHub Sponsors, Ko-fi or Liberapay.
-If you have already donated, thank you so much for your support!"#,
-								built_info::PKG_VERSION
-							))
-							.title(format!("{PRODUCT_NAME} has successfully been updated"))
-							.kind(MessageDialogKind::Info)
-							.show(|_| ());
 					}
 				}
 				_ => {}
@@ -260,41 +241,6 @@ If you have already donated, thank you so much for your support!"#,
 			{
 				use tauri_plugin_deep_link::DeepLinkExt;
 				let _ = app.deep_link().register_all();
-			}
-
-			async fn update() -> Result<(), anyhow::Error> {
-				let res = reqwest::Client::new()
-					.get("https://api.github.com/repos/nekename/OpenDeck/releases/latest")
-					.header("Accept", "application/vnd.github+json")
-					.header("User-Agent", "OpenDeck")
-					.send()
-					.await?
-					.json::<serde_json::Value>()
-					.await?;
-				let Some(tag_name) = res.get("tag_name").and_then(|v| v.as_str()) else {
-					return Err(anyhow::anyhow!("no tag name in latest release response"));
-				};
-				if semver::Version::parse(built_info::PKG_VERSION)?.cmp(&semver::Version::parse(tag_name.get(1..).unwrap_or_default())?) == Ordering::Less {
-					let app = APP_HANDLE.get().unwrap();
-					app.dialog()
-						.message(format!(
-							"A new version of {PRODUCT_NAME}, {}, is available.\nUpdate description:\n\n{}",
-							tag_name,
-							res.get("body").and_then(|v| v.as_str()).unwrap_or("No description").trim()
-						))
-						.title(format!("{PRODUCT_NAME} update available"))
-						.show(|_| ());
-				}
-
-				Ok(())
-			}
-
-			if settings.value.updatecheck {
-				tokio::spawn(async {
-					if let Err(error) = update().await {
-						log::warn!("Failed to update application: {error}");
-					}
-				});
 			}
 
 			Ok(())

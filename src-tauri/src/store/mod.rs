@@ -151,7 +151,7 @@ impl Default for Settings {
 	fn default() -> Self {
 		Self {
 			version: "0.0.0".to_owned(),
-			language: "en".to_owned(),
+			language: "zh_CN".to_owned(),
 			brightness: 50,
 			sleep_timeout_minutes: 0,
 			sleep_when_computer_locked: false,

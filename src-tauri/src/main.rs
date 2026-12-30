@@ -29,15 +29,10 @@ use tauri::{
 use tauri_plugin_log::{Target, TargetKind};
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
-// Setup can return before the Aptabase plugin is registered, and flushing an unregistered client panics on exit.
 const SAVE_PROBE: Duration = Duration::from_secs(30);
 
 fn show_window(app: &AppHandle) -> Result<(), tauri::Error> {
-	#[cfg(target_os = "macos")]
-	{
-		use tauri::ActivationPolicy;
-		let _ = app.set_activation_policy(ActivationPolicy::Regular);
-	}
+	let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
 
 	let window = app.get_webview_window("main").ok_or_else(|| tauri::Error::WebviewNotFound)?;
 	window.show().and_then(|_| window.set_focus())
@@ -47,11 +42,7 @@ fn hide_window(app: &AppHandle) -> Result<(), tauri::Error> {
 	let window = app.get_webview_window("main").ok_or_else(|| tauri::Error::WebviewNotFound)?;
 	window.hide()?;
 
-	#[cfg(target_os = "macos")]
-	{
-		use tauri::ActivationPolicy;
-		let _ = app.set_activation_policy(ActivationPolicy::Accessory);
-	}
+	let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
 	Ok(())
 }
@@ -60,13 +51,6 @@ fn hide_window(app: &AppHandle) -> Result<(), tauri::Error> {
 async fn main() {
 	log_panics::init();
 	let _ = fix_path_env::fix();
-
-	#[cfg(target_os = "linux")]
-	// SAFETY: std::env::set_var can cause race conditions in multithreaded contexts. We have not spawned any other threads at this point.
-	unsafe {
-		std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-		std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
-	}
 
 	let app = match Builder::default()
 		.invoke_handler(tauri::generate_handler![
@@ -112,27 +96,8 @@ async fn main() {
 		.setup(|app| {
 			APP_HANDLE.set(app.handle().clone()).unwrap();
 
-			#[cfg(windows)]
-			if !std::env::args().any(|v| v == "--hide") {
-				let _ = app.get_webview_window("main").unwrap().show();
-			}
-			#[cfg(not(windows))]
 			if std::env::args().any(|v| v == "--hide") {
 				let _ = hide_window(app.handle());
-			}
-
-			// WebKitGTK under-accounts SVG images in its memory cache, so drawing many unique SVG key images grows
-			// the web process by up to ~1 GB before the cache is pruned (https://bugs.webkit.org/show_bug.cgi?id=333413).
-			// The DocumentViewer cache model keeps no unused ("dead") resources in the memory cache, which keeps the
-			// web process flat; images that are no longer in use are simply loaded and decoded again when needed.
-			#[cfg(target_os = "linux")]
-			if let Some(window) = app.get_webview_window("main") {
-				let _ = window.with_webview(|webview| {
-					use webkit2gtk::{CacheModel, WebContextExt, WebViewExt};
-					if let Some(context) = webview.inner().context() {
-						context.set_cache_model(CacheModel::DocumentViewer);
-					}
-				});
 			}
 
 			let old = app.path().config_dir().unwrap().join("com.amansprojects.opendeck");
@@ -237,12 +202,6 @@ async fn main() {
 				})
 				.build(app)?;
 
-			#[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
-			{
-				use tauri_plugin_deep_link::DeepLinkExt;
-				let _ = app.deep_link().register_all();
-			}
-
 			Ok(())
 		})
 		.plugin(
@@ -252,7 +211,6 @@ async fn main() {
 				.level_for("opendeck", log::LevelFilter::Debug)
 				.build(),
 		)
-		.plugin(tauri_plugin_cors_fetch::init())
 		.plugin(
 			tauri_plugin_single_instance::Builder::new()
 				.callback(|app, args, _| {
@@ -349,18 +307,11 @@ async fn main() {
 				}
 			}));
 
-			#[cfg(windows)]
-			{
-				std::thread::sleep(std::time::Duration::from_millis(750));
-				futures::executor::block_on(tokio::task::unconstrained(plugins::deactivate_plugins()));
-			}
-
 			let flush_future = store::profiles::flush_stale_profiles();
 			match futures::executor::block_on(tokio::task::unconstrained(flush_future)) {
 				Ok(_) => log::info!("Successfully flushed all stale profiles on exit"),
 				Err(error) => log::error!("Failed to flush stale profiles on exit: {error}"),
 			}
-
 		}
 	});
 }

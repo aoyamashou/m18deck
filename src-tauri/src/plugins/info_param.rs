@@ -68,15 +68,10 @@ pub struct Info {
 }
 
 /// Construct the info parameter for a given plugin's UUID and version.
-pub async fn make_info(uuid: String, version: String, wine: bool) -> Info {
+pub async fn make_info(uuid: String, version: String) -> Info {
 	let configured_language = crate::store::get_settings().value.language;
 
-	#[cfg(target_os = "windows")]
-	let platform = "windows";
-	#[cfg(target_os = "macos")]
 	let platform = "mac";
-	#[cfg(target_os = "linux")]
-	let platform = "linux";
 
 	Info {
 		application: ApplicationInfo {
@@ -86,8 +81,8 @@ pub async fn make_info(uuid: String, version: String, wine: bool) -> Info {
 			} else {
 				"en".to_owned()
 			},
-			platform: if !wine { platform.to_owned() } else { "windows".to_owned() },
-			platformVersion: if !wine { os_info::get().version().to_string() } else { "10.0.19045.4474".to_owned() },
+			platform: platform.to_owned(),
+			platformVersion: os_info::get().version().to_string(),
 			version: "7.1.0".to_owned(),
 		},
 		plugin: PluginInfo { uuid, version },

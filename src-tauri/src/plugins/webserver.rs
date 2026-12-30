@@ -20,14 +20,6 @@ pub async fn init_webserver(prefix: PathBuf) {
 	let server = {
 		let listener = std::net::TcpListener::bind(format!("127.0.0.1:{}", *super::PORT_BASE + 2)).unwrap();
 
-		#[cfg(windows)]
-		{
-			use std::os::windows::io::AsRawSocket;
-			use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
-
-			unsafe { SetHandleInformation(listener.as_raw_socket() as _, HANDLE_FLAG_INHERIT, 0) };
-		}
-
 		Server::from_listener(listener, None).unwrap()
 	};
 
@@ -40,8 +32,6 @@ pub async fn init_webserver(prefix: PathBuf) {
 		if url.contains('?') {
 			url = url.split_once('?').unwrap().0.to_owned();
 		}
-		#[cfg(target_os = "windows")]
-		let url = url[1..].replace('/', "\\");
 		let path = Path::new(url.trim_end_matches("|opendeck_property_inspector").trim_end_matches("|opendeck_property_inspector_child"));
 
 		if !matches!(tokio::fs::try_exists(path).await, Ok(true)) {

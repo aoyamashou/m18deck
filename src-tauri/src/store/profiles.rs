@@ -17,11 +17,7 @@ pub struct ProfileStores {
 
 impl ProfileStores {
 	fn canonical_id(device: &str, id: &str) -> String {
-		if cfg!(target_os = "windows") {
-			PathBuf::from(device).join(id.replace('/', "\\")).to_str().unwrap().to_owned()
-		} else {
-			PathBuf::from(device).join(id).to_str().unwrap().to_owned()
-		}
+		PathBuf::from(device).join(id).to_str().unwrap().to_owned()
 	}
 
 	pub fn get_profile_store(&self, device: &DeviceInfo, id: &str) -> Result<&Store<Profile>, anyhow::Error> {
@@ -92,8 +88,6 @@ impl ProfileStores {
 	pub fn delete_profile(&mut self, device: &str, id: &str) {
 		self.remove_profile(device, id);
 		let config_dir = config_dir();
-		#[cfg(target_os = "windows")]
-		let id = &id.replace('/', "\\");
 		let path = config_dir.join("profiles").join(device).join(format!("{id}.json"));
 		let _ = fs::remove_file(&path);
 		// This is safe as `remove_dir` errors if the directory is not empty.
@@ -110,15 +104,7 @@ impl ProfileStores {
 
 		let config_dir = config_dir();
 
-		// Construct old and new paths (handling Windows path separators)
-		#[cfg(target_os = "windows")]
-		let old_path_id = old_id.replace('/', "\\");
-		#[cfg(not(target_os = "windows"))]
 		let old_path_id = old_id;
-
-		#[cfg(target_os = "windows")]
-		let new_path_id = new_id.replace('/', "\\");
-		#[cfg(not(target_os = "windows"))]
 		let new_path_id = new_id;
 
 		let old_path = config_dir.join("profiles").join(&device.id).join(format!("{}.json", old_path_id));

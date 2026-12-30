@@ -31,7 +31,6 @@ log = "0.4"
 log-panics = "2.1"
 open = "5.4"
 tauri-plugin-log = "2.8"
-tauri-plugin-cors-fetch = "4.2"
 tauri-plugin-single-instance = { version = "2.4", features = ["deep-link"] }
 tauri-plugin-autostart = "2.5"
 tauri-plugin-dialog = "2.6"
@@ -52,13 +51,6 @@ fix-path-env = { git = "https://github.com/tauri-apps/fix-path-env-rs", rev = "c
 font-loader = "0.11"
 chrono = "0.4"
 psp = { git = "https://github.com/pewsheen/psp", rev = "d2936425122e26822a2c126e958ca966cac82b3c" }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2"
-webkit2gtk = "2.0"
-
-[target.'cfg(windows)'.dependencies]
-windows-sys = "0.61"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

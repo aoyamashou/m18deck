@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::env::var;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -59,16 +58,8 @@ pub fn log_dir() -> std::path::PathBuf {
 	app_handle.path().app_log_dir().unwrap()
 }
 
-/// Get whether or not the application is running inside the Flatpak sandbox.
-pub fn is_flatpak() -> bool {
-	var("FLATPAK_ID").is_ok() || var("container").map(|x| x.to_lowercase().trim() == "flatpak").unwrap_or(false)
-}
-
 /// Restart the application.
 pub fn restart(app: &tauri::AppHandle) -> ! {
-	#[cfg(windows)]
-	futures::executor::block_on(tokio::task::unconstrained(crate::plugins::deactivate_plugins()));
-
 	app.restart()
 }
 

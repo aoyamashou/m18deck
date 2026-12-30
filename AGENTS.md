@@ -1,4 +1,6 @@
-# OpenDeck Development Guide
+# M18Deck Development Guide
+
+> M18Deck is a macOS-only, Mirabox M18-only slim fork of OpenDeck. Linux/Windows/Flatpak/Wine/Stream Deck-native code has been removed; see docs/PRD-m18-slim.md.
 
 ## Token Efficiency
 

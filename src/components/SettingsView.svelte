@@ -123,10 +123,6 @@
 			<input type="checkbox" bind:checked={$settings.autolaunch} id="settings-autolaunch" />
 			<Tooltip>
 				{$t("settings.autolaunch.tooltip.1", { PRODUCT_NAME })}
-				{#if buildInfo?.split("</summary>")[0]?.includes("linux")}
-					<br />
-					{$t("settings.autolaunch.tooltip.2", { PRODUCT_NAME })}
-				{/if}
 			</Tooltip>
 		</div>
 

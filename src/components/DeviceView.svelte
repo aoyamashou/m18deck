@@ -13,6 +13,8 @@
 	import { invoke } from "@tauri-apps/api/core";
 	import { listen } from "@tauri-apps/api/event";
 
+	const M18_KEY_COUNT = 18;
+
 	export let device: DeviceInfo;
 	export let profile: Profile;
 
@@ -203,19 +205,22 @@
 	>
 		<div class="flex flex-col" role="rowgroup">
 			{#each { length: device.rows } as _, r}
-				<div class="flex flex-row" role="row">
+				<div class="flex flex-row" role="row" class:mt-4={r == device.rows - 1 && device.rows > 3}>
 					{#each { length: device.columns } as _, c}
-						<Key
-							context={{ device: device.id, profile: profile.id, controller: "Keypad", position: r * device.columns + c }}
-							bind:inslot={profile.keys[r * device.columns + c]}
-							on:dragover={handleDragOver}
-							on:drop={(event) => handleDrop(event, "Keypad", r * device.columns + c)}
-							on:dragstart={(event) => handleDragStart(event, "Keypad", r * device.columns + c)}
-							{handlePaste}
-							size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
-							label="{$t('device_view.key')} {String.fromCharCode(65 + r)}{c + 1}"
-							tabindex={focusedRow === r && focusedCol === c ? 0 : -1}
-						/>
+						<!-- M18: 3x5 LCD keys + 3 bottom buttons (positions 15-17); positions 18-19 do not exist. -->
+						{#if r * device.columns + c < M18_KEY_COUNT}
+							<Key
+								context={{ device: device.id, profile: profile.id, controller: "Keypad", position: r * device.columns + c }}
+								bind:inslot={profile.keys[r * device.columns + c]}
+								on:dragover={handleDragOver}
+								on:drop={(event) => handleDrop(event, "Keypad", r * device.columns + c)}
+								on:dragstart={(event) => handleDragStart(event, "Keypad", r * device.columns + c)}
+								{handlePaste}
+								size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
+								label="{$t('device_view.key')} {String.fromCharCode(65 + r)}{c + 1}"
+								tabindex={focusedRow === r && focusedCol === c ? 0 : -1}
+							/>
+						{/if}
 					{/each}
 				</div>
 			{/each}

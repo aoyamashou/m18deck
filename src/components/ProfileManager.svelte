@@ -187,33 +187,27 @@
 			invoke("set_application_profiles", { value: applicationProfiles });
 		}
 	}
-
-	let measure: HTMLSpanElement;
-	let selectWidth = 0;
-	$: if (value && measure) {
-		measure.textContent = value.includes("/") ? value.split("/")[1] : value;
-		selectWidth = measure.offsetWidth + 18;
-	}
 </script>
 
-<div class="select-profile-wrapper">
-	<span bind:this={measure} class="invisible fixed whitespace-pre pointer-events-none" aria-hidden="true"></span>
-	<select bind:value style:width="{selectWidth}px" aria-label={$t("profile_manager.label")}>
-		{#each Object.entries(folders).sort() as [id, profiles]}
-			{#if id && profiles.length}
-				<optgroup label={id}>
-					{#each profiles.sort() as profile}
-						<option value={profile}>{profile.split("/")[1]}</option>
-					{/each}
-				</optgroup>
-			{:else}
-				{#each profiles.sort() as profile}
-					<option value={profile}>{profile}</option>
-				{/each}
-			{/if}
-		{/each}
-		<option value="opendeck_edit_profiles">{$t("profile_manager.edit")}</option>
-	</select>
+<div class="flex flex-row items-center space-x-1" role="tablist" aria-label={$t("profile_manager.label")}>
+	{#each Object.values(folders).flat().sort() as id}
+		<button
+			role="tab"
+			aria-selected={value == id}
+			class="px-3 py-1 rounded-lg border border-neutral-600 transition-colors {value == id
+				? 'bg-neutral-600 text-white'
+				: 'bg-neutral-900 text-neutral-400 hover:bg-neutral-800'}"
+			on:click={() => (value = id)}
+		>
+			{id.includes("/") ? id.split("/")[1] : id}
+		</button>
+	{/each}
+	<button
+		class="px-3 py-1 rounded-lg border border-neutral-600 bg-neutral-900 text-neutral-400 hover:bg-neutral-800 transition-colors"
+		on:click={() => (value = "opendeck_edit_profiles")}
+	>
+		{$t("profile_manager.edit")}
+	</button>
 </div>
 
 <svelte:window

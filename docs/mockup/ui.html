@@ -7,7 +7,7 @@
   :root { --bg:#1f1f22; --panel:#262629; --line:#3a3a40; --text:#d4d4d8; --dim:#8b8b94; --accent:#3b82f6; }
   * { box-sizing:border-box; margin:0; }
   body { background:#111; color:var(--text); font:13px/1.4 -apple-system,"PingFang SC",sans-serif; height:100vh; display:flex; justify-content:center; align-items:center; user-select:none; }
-  #app { position:relative; width:990px; height:530px; background:var(--bg); border:1px solid var(--line); border-radius:12px; display:flex; overflow:hidden; }
+  #app { position:relative; width:880px; height:530px; background:var(--bg); border:1px solid var(--line); border-radius:12px; display:flex; overflow:hidden; }
   .zone { border-right:1px solid var(--line); display:flex; flex-direction:column; }
   .zone:last-child { border-right:0; }
   .zone h3 { white-space:nowrap; font-size:11px; color:var(--dim); font-weight:600; padding:10px 10px 6px; }
@@ -42,8 +42,14 @@
   #pi input { flex:1; background:#18181b; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:4px 8px; }
 
   /* 2 号区：Profile */
-  #z2 { width:112px; background:#212124; }
-  .it { display:flex; align-items:center; gap:7px; margin:3px 6px; padding:5px 6px; height:42px; border-radius:9px; border:1px solid transparent; border-left:3px solid transparent; cursor:pointer; color:var(--dim); }
+  #z23 { width:132px; background:#212124; overflow:hidden; }
+  #profiles { flex:none; }
+  #packs { flex:1; overflow-y:auto; padding-bottom:8px; }
+  .sh { display:flex; justify-content:space-between; align-items:center; padding:10px 8px 4px 10px; font-size:11px; color:var(--dim); font-weight:600; white-space:nowrap; }
+  .sh2 { margin-top:6px; border-top:1px solid var(--line); }
+  .gear { cursor:pointer; font-size:13px; padding:1px 5px; border-radius:6px; border:1px solid var(--line); background:#2b2b30; color:var(--text); }
+  .gear:hover { background:#3a3a42; }
+  .it { display:flex; align-items:center; gap:7px; margin:3px 6px; padding:5px 6px; height:40px; border-radius:9px; border:1px solid transparent; border-left:3px solid transparent; cursor:pointer; color:var(--dim); }
   .it:hover { background:#2d2d32; }
   .it.on { background:#242c3d; color:#fff; border-color:#33415f; border-left-color:var(--accent); }
   .it .bd { flex:none; width:26px; height:26px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:#fff; background:#3b3b44; }
@@ -68,7 +74,6 @@
   #dlg .ft .btn { width:80px; background:var(--accent); border-color:var(--accent); color:#fff; }
 
   /* 3 号区：应用/插件包 */
-  #z3 { width:130px; background:#212124; }
   /* 4 号区：动作列表 */
   #z4 { flex:1; min-width:0; }
   #search { margin:4px 10px 8px; background:#18181b; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:7px 10px; font-size:13px; }
@@ -101,16 +106,11 @@
     </div>
   </section>
 
-  <section class="zone" id="z2">
-    <h3>② 方案</h3>
+  <section class="zone" id="z23">
+    <div class="sh"><span>② 方案</span><span class="gear" id="mgr" title="方案管理">⚙</span></div>
     <div id="profiles"></div>
-    <div class="edit" id="mgr">⚙ 方案管理</div>
-  </section>
-
-  <section class="zone" id="z3">
-    <h3>③ 插件包</h3>
+    <div class="sh sh2"><span>③ 插件包</span><span class="gear" id="pkmgr" title="插件包管理">📦</span></div>
     <div id="packs"></div>
-    <div class="edit" id="pkmgr">📦 插件包管理</div>
   </section>
 
   <section class="zone" id="z4">

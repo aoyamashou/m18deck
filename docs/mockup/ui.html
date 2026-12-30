@@ -249,9 +249,10 @@ function renderMgr(){
   document.getElementById("ok").onclick=()=>document.getElementById("modal").classList.remove("show");
 }
 document.getElementById("pkmgr").onclick=()=>{
-  document.getElementById("dlg").innerHTML = `<h2>插件包管理</h2><div class="sub">一个插件包 = 针对某个应用的一组动作。新插件包由 AI 按创作说明生成。</div>` +
+  document.getElementById("dlg").innerHTML = `<h2>插件包管理</h2><div class="sub">一个插件包 = 针对某个应用的一组动作。让 AI 按创作说明写好后，放进 M18Deck 的插件包目录，再点「重载插件包」即可。</div>` +
     ORDER.map(k=>`<div class="row" style="grid-template-columns:36px 1fr 70px"><div class="bd" style="width:30px;height:30px;border-radius:8px;background:#2f2f36;display:flex;align-items:center;justify-content:center">${PACKS[k].icon}</div><div>${PACKS[k].name} <span style="color:var(--dim);font-size:11px">· ${PACKS[k].acts.length} 个动作</span></div><div class="btn danger">移除</div></div>`).join("") +
-    `<div class="ft" style="justify-content:space-between"><div class="btn" id="aiPack" style="width:190px;background:#2b2b30;border-color:#4a5a86">✨ 让 AI 创作新的插件包 ↗</div><div class="btn" id="ok">完成</div></div>`;
+    `<div class="ft" style="justify-content:space-between"><div class="btn" id="aiPack" style="width:190px;background:#2b2b30;border-color:#4a5a86">✨ 让 AI 创作新的插件包 ↗</div><div class="btn" id="reload" style="width:110px;background:#2b2b30;border-color:var(--line)">🔄 重载插件包</div><div class="btn" id="ok">完成</div></div>`;
+  document.getElementById("reload").onclick=e=>{ const b=e.currentTarget; b.textContent="✓ 已重载"; setTimeout(()=>b.textContent="🔄 重载插件包",1200); };
   document.getElementById("ok").onclick=()=>document.getElementById("modal").classList.remove("show");
   document.getElementById("aiPack").onclick=()=>window.open(AUTHOR_GUIDE_URL, "_blank");
   document.getElementById("modal").classList.add("show"); };

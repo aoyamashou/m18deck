@@ -11,7 +11,7 @@
 	import InstanceEditor from "./InstanceEditor.svelte";
 
 	import { t } from "$lib/i18n";
-	import { copiedItem, inspectedInstance, inspectedParentAction, openContextMenu } from "$lib/propertyInspector";
+	import { copiedItem, inspectedInstance, openContextMenu } from "$lib/propertyInspector";
 	import { CanvasLock, renderImage } from "$lib/rendererHelper";
 	import { settings } from "$lib/settings";
 
@@ -38,7 +38,6 @@
 
 	export let active: boolean = true;
 	export let scale: number = 1;
-	export let isTouchPoint: boolean = false;
 	let pressed: boolean = false;
 
 	let state: ActionState | undefined;
@@ -65,11 +64,7 @@
 			$inspectedInstance = context;
 			return;
 		}
-		if (slot.action.uuid == "opendeck.multiaction" || slot.action.uuid == "opendeck.toggleaction") {
-			$inspectedParentAction = context;
-		} else {
-			$inspectedInstance = slot.context;
-		}
+		$inspectedInstance = slot.context;
 	}
 
 	function onfocus() {
@@ -78,11 +73,7 @@
 			$inspectedInstance = context;
 			return;
 		}
-		if (slot.action.uuid != "opendeck.multiaction" && slot.action.uuid != "opendeck.toggleaction") {
-			$inspectedInstance = slot.context;
-		} else {
-			$inspectedInstance = context;
-		}
+		$inspectedInstance = slot.context;
 	}
 
 	let contextMenuEl: HTMLDivElement;
@@ -198,8 +189,6 @@
 		class="relative border-3 border-neutral-700 rounded-3xl outline-none outline-offset-2 outline-blue-500"
 		style={`margin: ${-((size + 3 * 2 /* border */ - 132) /* desired outer size */ / 2)}px;`}
 		class:outline-solid={active && ((slot && $inspectedInstance == slot.context) || (context && $inspectedInstance == context))}
-		class:rounded-full!={context?.controller == "Encoder"}
-		class:rounded-lg!={context?.controller == "Infobar"}
 		class:bg-black={slot != null}
 		{width}
 		{height}
@@ -228,9 +217,6 @@
 		on:focus={onfocus}
 		on:contextmenu={contextMenu}
 	/>
-	{#if isTouchPoint && !slot}
-		<div class="absolute left-1/4 top-1/2 w-1/2 border-t-4 border-neutral-700 pointer-events-none"></div>
-	{/if}
 </div>
 
 {#if $openContextMenu && $openContextMenu?.context == context}

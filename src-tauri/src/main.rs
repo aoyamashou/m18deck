@@ -3,7 +3,6 @@
 
 mod application_watcher;
 mod device_sleep;
-mod encoder_layouts;
 mod events;
 mod plugins;
 mod power_events;
@@ -69,7 +68,6 @@ async fn main() {
 			frontend::instances::move_instance,
 			frontend::instances::remove_instance,
 			frontend::instances::set_state,
-			frontend::instances::set_child_delay,
 			frontend::instances::update_image,
 			frontend::instances::trigger_virtual_press,
 			frontend::profiles::get_profiles,

@@ -20,8 +20,6 @@ serde_json = "1.0"
 tokio = { version = "1.55", features = ["full"] }
 tokio-tungstenite = "0.28"
 tiny_http = "0.12"
-image = { version = "0.25", default-features = false, features = ["bmp", "jpeg"] }
-streamdeck-strip-render = { git = "https://github.com/FrostyCoolSlug/streamdeck-strip-render", rev = "23fa1399" }
 
 # Smaller utility libraries
 dashmap = { version = "6.2", features = ["serde"] }

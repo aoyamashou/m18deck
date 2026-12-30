@@ -3,14 +3,12 @@
 	import type { Profile } from "$lib/Profile";
 
 	import { initPortBase } from "$lib/ports";
-	import { inspectedParentAction } from "$lib/propertyInspector";
 	import { actionList, deviceSelector, profileManager } from "$lib/singletons";
 
 	import ActionList from "../components/ActionList.svelte";
 	import DeviceSelector from "../components/DeviceSelector.svelte";
 	import DeviceView from "../components/DeviceView.svelte";
 	import NoDevicesDetected from "../components/NoDevicesDetected.svelte";
-	import ParentActionView from "../components/ParentActionView.svelte";
 	import PluginManager from "../components/PluginManager.svelte";
 	import ProfileManager from "../components/ProfileManager.svelte";
 	import PropertyInspectorView from "../components/PropertyInspectorView.svelte";
@@ -27,7 +25,7 @@
 
 <div class="flex flex-row h-screen">
 	<div class="flex flex-col grow min-w-0">
-		<nav class="flex flex-row justify-between items-center p-3" class:hidden={$inspectedParentAction}>
+		<nav class="flex flex-row justify-between items-center p-3">
 			<div class="flex flex-col items-start space-y-1">
 				<DeviceSelector bind:devices bind:value={selectedDevice} bind:selectedProfiles bind:this={$deviceSelector} />
 				{#key selectedDevice}
@@ -44,10 +42,6 @@
 		</nav>
 
 		{#if Object.keys(devices).length > 0 && selectedProfiles}
-			{#if $inspectedParentAction}
-				<ParentActionView bind:profile={selectedProfiles[selectedDevice]} />
-			{/if}
-
 			{#each Object.entries(devices) as [id, device]}
 				{#if device && selectedProfiles[id]}
 					<DeviceView bind:device bind:profile={selectedProfiles[id]} bind:selectedDevice />

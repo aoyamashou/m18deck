@@ -72,3 +72,5 @@
 - 步骤 2/3（已实现，见下方 commit）：应用名 M18Deck、Bundle ID `im.ryou.m18deck`；首次启动自动把旧 `opendeck` 配置复制到新目录（旧目录保留不动）；仅 English / 简体中文（默认简体中文）；设置页去掉 Elgato/Wine/统计/更新检查/赞助；移除自动更新检查；插件管理只留本地安装；动作列表：自动聚焦搜索、分类默认折叠、搜索时自动展开、最近使用、双击或搜索框回车放入选中的空按键。
 - 实机验证：M18 识别、布局、Profile 切换、中文界面、双击/回车放置均通过。
 - 步骤 5（仅 macOS）：已删除 Linux/Windows/Flatpak/Wine 相关代码、依赖（webkit2gtk、libc、windows-sys、cors-fetch）、打包配置（deb/rpm/udev/desktop/ico）、CI 与安装脚本；插件只按 macOS 平台与 `mac` 声明加载；Bundle 目标仅 app + dmg。已实机验证 M18 与原生插件正常。
+- 步骤 B+C（精简死代码）：已删 Multi/Toggle Action 逻辑与界面（ParentActionView、set_child_delay）、旋钮/触摸条/信息条（encoder_layouts、outbound/encoder、strip-render 依赖、layout 静态文件）、`image` 依赖、`updatecheck`/`statistics`/`disableelgato` 设置字段。保留：`children`/`sliders`/`infobars` 仅作 profile JSON 兼容字段；deep-link（`--reload-plugin` 等 CLI 与插件回调）；插件多状态图片编辑。
+- 冒烟测试：`tauri build` 成功（.app 44.5 MB、.dmg 26.6 MB，ad-hoc 签名未公证）；release 版可启动并注册 M18。界面/按键的实机复测因锁屏待补。

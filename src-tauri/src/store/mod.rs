@@ -138,10 +138,7 @@ pub struct Settings {
 	pub rotation: u16,
 	pub background: bool,
 	pub autolaunch: bool,
-	pub updatecheck: bool,
-	pub statistics: bool,
 	pub developer: bool,
-	pub disableelgato: bool,
 }
 
 impl Default for Settings {
@@ -155,11 +152,7 @@ impl Default for Settings {
 			rotation: 0,
 			background: true,
 			autolaunch: false,
-			updatecheck: false,
-			// Consent is given by the user on install so it is OK to have the default be `true`
-			statistics: true,
 			developer: false,
-			disableelgato: false,
 		}
 	}
 }

@@ -54,8 +54,8 @@
 
 	$: {
 		if (devices[value]) {
-			const effectiveCols = Math.min(Math.max(devices[value].columns, devices[value].encoders, devices[value].touchpoints), 8);
-			const effectiveRows = Math.min(devices[value].rows + Math.min(devices[value].encoders, 1) + Math.min(devices[value].touchpoints, 1), 4);
+			const effectiveCols = Math.min(devices[value].columns, 8);
+			const effectiveRows = Math.min(devices[value].rows, 4);
 			const idealWidth = effectiveCols * 132 + 416;
 			const idealHeight = effectiveRows * 132 + 384 + 28;
 			(async () => {

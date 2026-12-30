@@ -23,12 +23,7 @@
 		const split = instance.context.split(".");
 
 		const position = parseInt(split[3]);
-		let coordinates: { row: number; column: number };
-		if (split[2] == "Encoder") {
-			coordinates = { row: 0, column: position };
-		} else {
-			coordinates = { row: Math.floor(position / device.columns), column: position % device.columns };
-		}
+		const coordinates = { row: Math.floor(position / device.columns), column: position % device.columns };
 
 		if (instance == null || !iframe?.src || !iframe.src.startsWith(getWebserverUrl())) return;
 		const info = JSON.stringify(await invoke("make_info", { plugin: instance.action.plugin }));
@@ -162,11 +157,7 @@
 	});
 
 	const nonNull = <T,>(o: T | null): o is T => o != null;
-	$: instances = profile.keys
-		.filter(nonNull)
-		.reduce((prev, current) => prev.concat(current.children ? [current, ...current.children] : current), [] as ActionInstance[])
-		.concat(profile.sliders.filter(nonNull))
-		.concat(profile.infobars.filter(nonNull));
+	$: instances = profile.keys.filter(nonNull);
 
 	listen("plugin_reloaded", ({ payload }: { payload: string }) => {
 		for (const instance of instances) {

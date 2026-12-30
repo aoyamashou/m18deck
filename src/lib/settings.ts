@@ -7,10 +7,7 @@ export type Settings = {
 	rotation: number;
 	background: boolean;
 	autolaunch: boolean;
-	updatecheck: boolean;
-	statistics: boolean;
 	developer: boolean;
-	disableelgato: boolean;
 };
 
 import { invoke } from "@tauri-apps/api/core";

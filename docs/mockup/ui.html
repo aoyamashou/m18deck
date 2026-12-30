@@ -165,6 +165,8 @@ const PROFILES = {
 };
 const BIND = { "默认":"", "Orca":"Orca", "Lark":"Lark" };
 const APPS = ["Finder","Google Chrome","Lark","Orca","Safari","Terminal","Xcode","微信","Spotify"];
+// 插件创作说明页地址（待用户指定后替换）
+const AUTHOR_GUIDE_URL = "about:blank";
 let ledMode = false; const LEDS = Array(24).fill("#780000");
 let curProfile = "默认", curPack = "macos", selected = null;
 
@@ -247,10 +249,11 @@ function renderMgr(){
   document.getElementById("ok").onclick=()=>document.getElementById("modal").classList.remove("show");
 }
 document.getElementById("pkmgr").onclick=()=>{
-  document.getElementById("dlg").innerHTML = `<h2>插件包管理</h2><div class="sub">一个插件包 = 针对某个应用的一组动作。只支持从文件安装。</div>` +
+  document.getElementById("dlg").innerHTML = `<h2>插件包管理</h2><div class="sub">一个插件包 = 针对某个应用的一组动作。新插件包由 AI 按创作说明生成。</div>` +
     ORDER.map(k=>`<div class="row" style="grid-template-columns:36px 1fr 70px"><div class="bd" style="width:30px;height:30px;border-radius:8px;background:#2f2f36;display:flex;align-items:center;justify-content:center">${PACKS[k].icon}</div><div>${PACKS[k].name} <span style="color:var(--dim);font-size:11px">· ${PACKS[k].acts.length} 个动作</span></div><div class="btn danger">移除</div></div>`).join("") +
-    `<div class="ft" style="justify-content:space-between"><div class="btn" style="width:120px;background:#2b2b30;border-color:var(--line)">从文件安装…</div><div class="btn" id="ok">完成</div></div>`;
+    `<div class="ft" style="justify-content:space-between"><div class="btn" id="aiPack" style="width:190px;background:#2b2b30;border-color:#4a5a86">✨ 让 AI 创作新的插件包 ↗</div><div class="btn" id="ok">完成</div></div>`;
   document.getElementById("ok").onclick=()=>document.getElementById("modal").classList.remove("show");
+  document.getElementById("aiPack").onclick=()=>window.open(AUTHOR_GUIDE_URL, "_blank");
   document.getElementById("modal").classList.add("show"); };
 (()=>{ const sp=document.getElementById("split"), pr=document.getElementById("profiles");
   sp.onmousedown=e=>{ e.preventDefault(); sp.classList.add("drag"); const y0=e.clientY, h0=pr.offsetHeight;

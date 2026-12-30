@@ -469,34 +469,8 @@ pub static CATEGORIES: LazyLock<RwLock<HashMap<String, Category>>> = LazyLock::n
 		PRODUCT_NAME.to_owned(),
 		Category {
 			icon: None,
-			actions: vec![
-				serde_json::from_value(serde_json::json!(
-					{
-						"name": "Multi Action",
-						"icon": "opendeck/multi-action.png",
-						"plugin": "opendeck",
-						"uuid": "opendeck.multiaction",
-						"tooltip": "Execute multiple actions",
-						"controllers": [ "Keypad" ],
-						"states": [ { "image": "opendeck/multi-action.png" } ],
-						"supported_in_multi_actions": false
-					}
-				))
-				.unwrap(),
-				serde_json::from_value(serde_json::json!(
-					{
-						"name": "Toggle Action",
-						"icon": "opendeck/toggle-action.png",
-						"plugin": "opendeck",
-						"uuid": "opendeck.toggleaction",
-						"tooltip": "Cycle through multiple actions",
-						"controllers": [ "Keypad" ],
-						"states": [ { "image": "opendeck/toggle-action.png" } ],
-						"supported_in_multi_actions": false
-					}
-				))
-				.unwrap(),
-			],
+			// M18Deck: built-in Multi Action / Toggle Action removed.
+			actions: vec![],
 		},
 	);
 	RwLock::new(hashmap)

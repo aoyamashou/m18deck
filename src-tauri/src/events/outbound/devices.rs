@@ -66,8 +66,6 @@ pub async fn update_image(context: crate::shared::Context, image: Option<String>
 			},
 		)
 		.await?;
-	} else if context.device.starts_with("sd-") {
-		crate::elgato::update_image(&context, image.as_deref()).await?;
 	}
 
 	Ok(())
@@ -99,8 +97,6 @@ pub async fn clear_screen(device: String) -> Result<(), anyhow::Error> {
 			},
 		)
 		.await?;
-	} else if device.starts_with("sd-") {
-		crate::elgato::clear_screen(&device).await?;
 	}
 
 	Ok(())
@@ -138,8 +134,6 @@ pub async fn set_device_brightness(device: &str, brightness: u8) -> Result<(), a
 			},
 		)
 		.await?;
-	} else if device.starts_with("sd-") {
-		crate::elgato::set_brightness(device, brightness).await;
 	}
 
 	Ok(())

@@ -73,4 +73,4 @@
 - 实机验证：M18 识别、布局、Profile 切换、中文界面、双击/回车放置均通过。
 - 步骤 5（仅 macOS）：已删除 Linux/Windows/Flatpak/Wine 相关代码、依赖（webkit2gtk、libc、windows-sys、cors-fetch）、打包配置（deb/rpm/udev/desktop/ico）、CI 与安装脚本；插件只按 macOS 平台与 `mac` 声明加载；Bundle 目标仅 app + dmg。已实机验证 M18 与原生插件正常。
 - 步骤 B+C（精简死代码）：已删 Multi/Toggle Action 逻辑与界面（ParentActionView、set_child_delay）、旋钮/触摸条/信息条（encoder_layouts、outbound/encoder、strip-render 依赖、layout 静态文件）、`image` 依赖、`updatecheck`/`statistics`/`disableelgato` 设置字段。保留：`children`/`sliders`/`infobars` 仅作 profile JSON 兼容字段；deep-link（`--reload-plugin` 等 CLI 与插件回调）；插件多状态图片编辑。
-- 冒烟测试：`tauri build` 成功（.app 44.5 MB、.dmg 26.6 MB，ad-hoc 签名未公证）；release 版可启动并注册 M18。界面/按键的实机复测因锁屏待补。
+- 冒烟测试：`tauri build` 成功（.app 44.5 MB、.dmg 26.6 MB，ad-hoc 签名未公证）；release 版可启动并注册 M18。界面、Profile 切换、虚拟按键（Calculator 键）实机复测通过。

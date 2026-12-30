@@ -160,3 +160,72 @@ pub async fn restore_config_directory(app: AppHandle) -> Result<(), Error> {
 
 	crate::shared::restart(&app);
 }
+
+/// Accessibility ("System & App Protection Override" on macOS 27.3+) permission, needed to press keys for shortcut packs.
+mod accessibility {
+	use core_foundation::base::{CFType, TCFType};
+	use core_foundation::boolean::CFBoolean;
+	use core_foundation::dictionary::CFDictionary;
+	use core_foundation::string::{CFString, CFStringRef};
+	use std::ffi::{c_char, c_void};
+
+	#[link(name = "ApplicationServices", kind = "framework")]
+	unsafe extern "C" {
+		fn AXIsProcessTrustedWithOptions(options: *const c_void) -> bool;
+		static kAXTrustedCheckOptionPrompt: CFStringRef;
+	}
+	unsafe extern "C" {
+		fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+	}
+
+	/// Look up a CFString constant that only exists on newer macOS versions.
+	fn symbol(name: &'static [u8]) -> Option<CFString> {
+		// RTLD_DEFAULT is (void*)-2 on macOS.
+		let pointer = unsafe { dlsym(-2isize as *mut c_void, name.as_ptr().cast()) } as *const CFStringRef;
+		(!pointer.is_null()).then(|| unsafe { CFString::wrap_under_get_rule(*pointer) })
+	}
+
+	/// True on macOS 27.3+, where the permission is granted per target app and "all apps" must be asked for explicitly.
+	pub fn per_app_model() -> bool {
+		symbol(b"kAXTrustedCheckOptionTargetBundleIdentifier\0").is_some()
+	}
+
+	pub fn trusted(prompt: bool) -> bool {
+		let mut pairs: Vec<(CFString, CFType)> = vec![];
+		if prompt {
+			pairs.push((unsafe { CFString::wrap_under_get_rule(kAXTrustedCheckOptionPrompt) }, CFBoolean::true_value().as_CFType()));
+		}
+		if let (Some(key), Some(all)) = (symbol(b"kAXTrustedCheckOptionTargetBundleIdentifier\0"), symbol(b"kAXTrustedCheckTargetAllApplications\0")) {
+			pairs.push((key, all.as_CFType()));
+		}
+		let options = CFDictionary::from_CFType_pairs(&pairs);
+		unsafe { AXIsProcessTrustedWithOptions(options.as_concrete_TypeRef().cast()) }
+	}
+}
+
+#[derive(serde::Serialize)]
+pub struct AccessibilityStatus {
+	granted: bool,
+	/// macOS 27.3+: the permission is named "System & App Protection Override".
+	per_app_model: bool,
+}
+
+#[command]
+pub async fn get_accessibility_status() -> AccessibilityStatus {
+	AccessibilityStatus {
+		granted: accessibility::trusted(false),
+		per_app_model: accessibility::per_app_model(),
+	}
+}
+
+/// Ask macOS to prompt for the permission and open the matching System Settings pane.
+#[command]
+pub async fn open_accessibility_settings() {
+	accessibility::trusted(true);
+	let pane = if accessibility::per_app_model() {
+		"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
+	} else {
+		"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+	};
+	let _ = std::process::Command::new("open").arg(pane).spawn();
+}

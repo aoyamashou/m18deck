@@ -15,8 +15,9 @@ fn mime(extension: &str) -> String {
 }
 
 /// Start a simple webserver to serve files of plugins that run in a browser environment.
-pub async fn init_webserver(prefix: PathBuf) {
+pub async fn init_webserver(prefix: PathBuf, extra_prefix: Option<PathBuf>) {
 	let prefix = prefix.canonicalize().unwrap();
+	let extra_prefix = extra_prefix.and_then(|p| p.canonicalize().ok());
 	let server = {
 		let listener = std::net::TcpListener::bind(format!("127.0.0.1:{}", *super::PORT_BASE + 2)).unwrap();
 
@@ -41,7 +42,7 @@ pub async fn init_webserver(prefix: PathBuf) {
 
 		// Ensure the requested path is within the config directory to prevent unrestricted access to the filesystem.
 		let developer = crate::store::get_settings().value.developer;
-		if !developer && !path.canonicalize().is_ok_and(|p| p.starts_with(&prefix)) {
+		if !developer && !path.canonicalize().is_ok_and(|p| p.starts_with(&prefix) || extra_prefix.as_ref().is_some_and(|e| p.starts_with(e))) {
 			let _ = request.respond(Response::empty(403));
 			continue;
 		}
@@ -129,6 +130,11 @@ pub async fn init_webserver(prefix: PathBuf) {
 					};
 				</script>
 			"#;
+
+			// Chinese UI: translate the English property inspectors of built-in/third-party packs.
+			if crate::store::get_settings().value.language.starts_with("zh") {
+				content += &format!("<script>{}</script>", include_str!("pi_zh.js").replace("__DICT__", include_str!("pi_zh.json")));
+			}
 
 			let mut response = Response::from_string(content);
 			response.add_header(access_control_allow_origin);

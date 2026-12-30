@@ -1,5 +1,6 @@
 pub mod info_param;
 pub mod manifest;
+pub mod shortcut;
 mod webserver;
 
 use crate::APP_HANDLE;
@@ -27,6 +28,8 @@ pub enum PluginChildType {
 
 enum PluginInstance {
 	Webview,
+	/// Shortcut pack handled by the built-in executor (no process).
+	Internal,
 	Native(Child),
 	Node(Child),
 }
@@ -123,6 +126,16 @@ pub async fn initialise_plugin(path: path::PathBuf, spawner_tx: mpsc::Sender<Spa
 
 	if let Some(namespace) = manifest.device_namespace {
 		DEVICE_NAMESPACES.write().await.insert(namespace, plugin_uuid.to_owned());
+	}
+
+	// Shortcut packs run inside M18Deck. A pure pack has no process to start; a hybrid pack keeps its program for the other actions.
+	if let Ok(raw) = fs::read_to_string(path.join("manifest.json"))
+		&& let Ok(raw) = serde_json::from_str::<serde_json::Value>(raw.trim_start_matches('\u{feff}'))
+		&& let Some(pure) = shortcut::register(&plugin_uuid, &raw)
+		&& pure
+	{
+		INSTANCES.lock().await.insert(plugin_uuid, PluginInstance::Internal);
+		return Ok(());
 	}
 
 	let platform = "mac";
@@ -265,6 +278,7 @@ pub async fn deactivate_plugin(app: &AppHandle, uuid: &str) -> Result<(), anyhow
 
 	if let Some(instance) = INSTANCES.lock().await.remove(uuid) {
 		match instance {
+			PluginInstance::Internal => {}
 			PluginInstance::Webview => {
 				if let Some(window) = app.get_webview_window(&uuid.replace('.', "_")) {
 					window.close()?;
@@ -313,10 +327,25 @@ pub async fn rescan_plugins(spawner_tx: mpsc::Sender<SpawnRequest>) -> Vec<Strin
 	started
 }
 
+/// Directory (inside the app bundle) holding the built-in M18 device driver. It is not part of the user's plugins directory.
+pub fn m18_driver_dir() -> Option<path::PathBuf> {
+	APP_HANDLE.get()?.path().resolve("m18-driver", tauri::path::BaseDirectory::Resource).ok()
+}
+
+/// Folder of a plugin by id: the built-in M18 driver lives in the app bundle, every other plugin in the plugins directory.
+pub fn plugin_dir(id: &str) -> path::PathBuf {
+	if let Some(dir) = m18_driver_dir().map(|dir| dir.join(id))
+		&& dir.is_dir()
+	{
+		return dir;
+	}
+	config_dir().join("plugins").join(id)
+}
+
 /// Initialise plugins from the plugins directory.
 pub fn initialise_plugins() {
 	tokio::spawn(init_websocket_server());
-	tokio::spawn(webserver::init_webserver(config_dir()));
+	tokio::spawn(webserver::init_webserver(config_dir(), m18_driver_dir()));
 
 	let plugin_dir = config_dir().join("plugins");
 	let _ = fs::create_dir_all(&plugin_dir);
@@ -375,6 +404,18 @@ pub fn initialise_plugins() {
 			}
 		}
 	});
+
+	// The M18 device driver ships inside the app and runs straight from the bundle.
+	if let Some(entries) = m18_driver_dir().and_then(|dir| fs::read_dir(dir).ok()) {
+		for entry in entries.flatten().filter(|entry| entry.path().is_dir()) {
+			let spawner_tx = tx.clone();
+			tokio::spawn(async move {
+				if let Err(error) = initialise_plugin(entry.path(), spawner_tx).await {
+					error!("Failed to initialise M18 driver: {:#}", error);
+				}
+			});
+		}
+	}
 
 	// Iterate through all directory entries in the plugins folder and initialise them as plugins if appropriate
 	match fs::read_dir(&plugin_dir) {

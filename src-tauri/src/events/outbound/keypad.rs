@@ -90,3 +90,25 @@ pub async fn key_up(device: &str, key: u8) -> Result<(), anyhow::Error> {
 
 	Ok(())
 }
+
+/// The M18 driver applies a profile's LED colours when its "Set LED Colors" action receives keyDown. M18Deck keeps that action
+/// in a hidden slot nobody can press, so it presses the slot itself: whenever the action appears (device connected, profile
+/// switched) and whenever its colours are saved.
+pub const LED_ACTION_UUID: &str = "com.github.ibanks42.opendeck-m18.set-led-colors";
+
+pub async fn apply_led_palette(instance: &crate::shared::ActionInstance) -> Result<(), anyhow::Error> {
+	if instance.action.uuid != LED_ACTION_UUID {
+		return Ok(());
+	}
+	send_to_plugin(
+		&instance.action.plugin,
+		&KeyEvent {
+			event: "keyDown",
+			action: instance.action.uuid.clone(),
+			context: instance.context.clone(),
+			device: instance.context.device.clone(),
+			payload: GenericInstancePayload::new(instance),
+		},
+	)
+	.await
+}

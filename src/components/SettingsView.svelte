@@ -15,6 +15,16 @@
 	import { invoke } from "@tauri-apps/api/core";
 	import { listen } from "@tauri-apps/api/event";
 	import { message } from "@tauri-apps/plugin-dialog";
+	import { onMount } from "svelte";
+
+	// Accessibility permission (needed to press keys for shortcut packs), checked like Tridog's permission window.
+	let ax: { granted: boolean; per_app_model: boolean } | null = null;
+	const refreshAx = async () => (ax = await invoke("get_accessibility_status"));
+	onMount(() => {
+		refreshAx();
+		const timer = setInterval(refreshAx, 2000);
+		return () => clearInterval(timer);
+	});
 
 	let showPopup: boolean;
 	let buildInfo: string;
@@ -54,7 +64,7 @@
 	class="w-full py-1 text-xs text-neutral-300 bg-[#2b2b30] hover:bg-[#34343b] transition-colors border border-[#3a3a40] rounded-lg"
 	on:click={() => (showPopup = true)}
 >
-	{$t("settings.button")}
+	{$t("settings.button")}{#if ax && !ax.granted}<span class="ml-1" title={$t("settings.accessibility.warning")}>⚠️</span>{/if}
 </button>
 
 <svelte:window
@@ -70,6 +80,19 @@
 	</svelte:fragment>
 
 	{#if $settings}
+		<div class="flex flex-row items-center mx-2 mb-2 space-x-2">
+			<span class="text-neutral-400">{ax?.per_app_model ? $t("settings.accessibility.name_new") : $t("settings.accessibility.name")}</span>
+			{#if ax}
+				<span class={ax.granted ? "text-green-400" : "text-orange-400"}>{ax.granted ? $t("settings.accessibility.granted") : $t("settings.accessibility.missing")}</span>
+				{#if !ax.granted}
+					<button class="px-2 py-0.5 text-xs text-neutral-200 bg-[#2b2b30] hover:bg-[#34343b] border border-[#3a3a40] rounded-lg" on:click={() => invoke("open_accessibility_settings")}>
+						{$t("settings.accessibility.open")}
+					</button>
+				{/if}
+			{/if}
+			<Tooltip>{$t("settings.accessibility.tooltip")}</Tooltip>
+		</div>
+
 		<div class="flex flex-row items-center mx-2 mb-2 space-x-2">
 			<label for="settings-language" class="text-neutral-400">{$t("settings.language")}</label>
 			<div class="select-wrapper">

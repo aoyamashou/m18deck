@@ -75,7 +75,7 @@
 					<span class="text-[11px] text-neutral-400">· {$t("packs.actions", { n: pack.actions.length })}{pack.registered ? "" : ` · ⚠ ${$t("packs.not_running")}`}</span>
 				</div>
 				{#if !pack.builtin}
-					<button class="btn text-red-400 w-20" class:armed={armed == pack.id} on:click={() => remove(pack.id)} on:blur={() => armed == pack.id && (armed = null)}>
+					<button class="btn text-red-400 w-24 whitespace-nowrap" class:armed={armed == pack.id} on:click={() => remove(pack.id)} on:blur={() => armed == pack.id && (armed = null)}>
 						{armed == pack.id ? $t("profile.confirm_delete") : $t("plugin_manager.remove")}
 					</button>
 				{/if}

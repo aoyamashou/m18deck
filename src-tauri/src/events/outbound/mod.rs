@@ -53,6 +53,10 @@ impl GenericInstancePayload {
 }
 
 async fn send_to_plugin(plugin: &str, data: &impl Serialize) -> Result<(), anyhow::Error> {
+	// Shortcut packs are executed by the built-in executor instead of a plugin process.
+	if crate::plugins::shortcut::handle(plugin, &serde_json::to_value(data)?) {
+		return Ok(());
+	}
 	let message = tokio_tungstenite::tungstenite::Message::Text(serde_json::to_string(data)?.into());
 	let sockets = super::PLUGIN_SOCKETS.lock().await;
 
@@ -75,6 +79,14 @@ async fn send_to_all_plugins(data: &impl Serialize) -> Result<(), anyhow::Error>
 	while let Ok(Some(entry)) = entries.next_entry().await {
 		if let (Ok(Some(_)), Some(uuid)) = (crate::plugins::resolve_plugin_entry(&entry.path()), entry.file_name().to_str()) {
 			let _ = send_to_plugin(uuid, data).await;
+		}
+	}
+	// The built-in M18 driver is not in the plugins directory.
+	if let Some(mut entries) = crate::plugins::m18_driver_dir().and_then(|dir| std::fs::read_dir(dir).ok()) {
+		while let Some(Ok(entry)) = entries.next() {
+			if let Some(uuid) = entry.file_name().to_str() {
+				let _ = send_to_plugin(uuid, data).await;
+			}
 		}
 	}
 	Ok(())

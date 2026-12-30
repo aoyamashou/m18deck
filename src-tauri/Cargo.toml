@@ -42,6 +42,8 @@ base64 = "0.22"
 reqwest = { version = "0.13", features = ["json"] }
 zip = { version = "6.0", default-features = false, features = ["deflate", "zstd"] }
 active-win-pos-rs = "0.10"
+core-graphics = "0.24"
+core-foundation = "0.10"
 sysinfo = { version = "0.38", default-features = false, features = ["system"] }
 semver = "1.0"
 path-slash = "0.2"
@@ -52,3 +54,6 @@ psp = { git = "https://github.com/pewsheen/psp", rev = "d2936425122e26822a2c126e
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
+
+[dev-dependencies]
+foreign-types = "0.5"

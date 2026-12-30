@@ -193,3 +193,21 @@ pub async fn show_settings_interface(plugin: String) -> Result<(), Error> {
 	crate::events::outbound::settings::show_settings_interface(&plugin).await?;
 	Ok(())
 }
+
+/// Actions the user hid in the action list, kept in the config directory so they travel with backups.
+#[command]
+pub async fn get_hidden_actions() -> Result<Option<Vec<String>>, Error> {
+	match fs::read(config_dir().join("hidden_actions.json")).await {
+		Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
+		Err(_) => Ok(None),
+	}
+}
+
+#[command]
+pub async fn set_hidden_actions(hidden: Vec<String>) -> Result<(), Error> {
+	let path = config_dir().join("hidden_actions.json");
+	let temp = path.with_extension("json.temp");
+	fs::write(&temp, serde_json::to_vec_pretty(&hidden)?).await.map_err(anyhow::Error::from)?;
+	fs::rename(&temp, &path).await.map_err(anyhow::Error::from)?;
+	Ok(())
+}

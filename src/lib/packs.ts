@@ -40,6 +40,14 @@ export async function reloadPacks() {
 		}))
 		// The macOS pack goes first, then alphabetical.
 		.sort((a, b) => Number(/macos/i.test(b.id)) - Number(/macos/i.test(a.id)) || a.name.localeCompare(b.name));
+	// The Starter Pack's actions (run command, open URL, ...) are shown inside the macOS pack, which is named "MacOS".
+	const mac = list.find((p) => /macos/i.test(p.id));
+	const starter = list.find((p) => p.id.includes("starterpack"));
+	if (mac && starter) {
+		mac.actions = [...mac.actions, ...starter.actions];
+		list.splice(list.indexOf(starter), 1);
+	}
+	if (mac) mac.name = "MacOS";
 	packs.set(list);
 	selectedPack.update((id) => (list.some((p) => p.id == id && p.actions.length) ? id : (list.find((p) => p.actions.length)?.id ?? "")));
 }

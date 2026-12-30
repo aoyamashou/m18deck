@@ -25,6 +25,7 @@ pub async fn will_appear(instance: &ActionInstance) -> Result<(), anyhow::Error>
 	.await?;
 
 	super::states::title_parameters_did_change(instance, instance.current_state).await?;
+	super::keypad::apply_led_palette(instance).await?;
 
 	Ok(())
 }

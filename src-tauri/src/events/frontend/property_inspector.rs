@@ -6,7 +6,7 @@ use tauri::command;
 
 #[command]
 pub async fn make_info(plugin: String) -> Result<crate::plugins::info_param::Info, Error> {
-	let manifest = crate::plugins::manifest::read_manifest(&crate::shared::config_dir().join("plugins").join(&plugin))?;
+	let manifest = crate::plugins::manifest::read_manifest(&crate::plugins::plugin_dir(&plugin))?;
 	Ok(crate::plugins::info_param::make_info(plugin, manifest.version).await)
 }
 

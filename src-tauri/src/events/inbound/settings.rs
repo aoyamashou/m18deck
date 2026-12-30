@@ -15,6 +15,9 @@ pub async fn set_settings(event: super::ContextAndPayloadEvent<serde_json::Value
 	if let Some(instance) = get_instance_mut(&event.context, &mut locks).await? {
 		instance.settings = event.payload;
 		outbound::did_receive_settings(instance, !from_property_inspector).await?;
+		if from_property_inspector {
+			let _ = crate::events::outbound::keypad::apply_led_palette(instance).await;
+		}
 		mark_profile_stale(&event.context.device, &mut locks).await?;
 	}
 

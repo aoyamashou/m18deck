@@ -74,3 +74,8 @@
 - 步骤 5（仅 macOS）：已删除 Linux/Windows/Flatpak/Wine 相关代码、依赖（webkit2gtk、libc、windows-sys、cors-fetch）、打包配置（deb/rpm/udev/desktop/ico）、CI 与安装脚本；插件只按 macOS 平台与 `mac` 声明加载；Bundle 目标仅 app + dmg。已实机验证 M18 与原生插件正常。
 - 步骤 B+C（精简死代码）：已删 Multi/Toggle Action 逻辑与界面（ParentActionView、set_child_delay）、旋钮/触摸条/信息条（encoder_layouts、outbound/encoder、strip-render 依赖、layout 静态文件）、`image` 依赖、`updatecheck`/`statistics`/`disableelgato` 设置字段。保留：`children`/`sliders`/`infobars` 仅作 profile JSON 兼容字段；deep-link（`--reload-plugin` 等 CLI 与插件回调）；插件多状态图片编辑。
 - 冒烟测试：`tauri build` 成功（.app 44.5 MB、.dmg 26.6 MB，ad-hoc 签名未公证）；release 版可启动并注册 M18。界面、Profile 切换、虚拟按键（Calculator 键）实机复测通过。
+- Svelte 界面（草图 v8，已实现）：三栏布局；方案管理（改名/复制/删除/绑定应用自动切换）；插件包管理与「重载插件包」；动作右键隐藏（`hidden_actions.json`，隐藏栏常驻、拖入隐藏、全选/多选取消隐藏）；窗口 1040×720，标题带 Build 号。
+- 插件架构调整：M18 驱动随应用打包（`src-tauri/m18-driver`，不在用户插件目录，路径统一走 `plugins::plugin_dir`）；Starter Pack 合并 Counter、ESC/回车键与 15 个系统动作（参考 Tinycast），界面把它并入「MacOS」包；属性面板中文化（`pi_zh.js/json` 运行时翻译）。
+- 内置快捷键执行器（`plugins/shortcut.rs`）：清单写 `Executor:"shortcut"`、`TargetApps`、每个动作 `Shortcut`，无需程序；目标应用须在前台才触发；Lark、Orca 已转成该形式。设置页含辅助功能授权检查。
+- 灯光：驱动只在「设置 LED 颜色」动作 keyDown 时下发颜色，主程序在动作出现（设备连接/切方案）和 PI 保存时代按一次；灯光页内置取色器（WebView 无原生取色框）。
+- 待办：创作说明（给 AI 的插件包生成规范，以 Lark 为样例）；步骤 4 release 体积/资源优化与重新打包（现有 release 产物是旧界面）。

@@ -1,0 +1,98 @@
+{
+ "com.amansprojects.starterpack.runcommand": {
+  "Name": "运行命令",
+  "Tooltip": "运行一条命令"
+ },
+ "com.amansprojects.starterpack.openurl": {
+  "Name": "打开网址",
+  "Tooltip": "打开一个网址"
+ },
+ "com.amansprojects.starterpack.inputsimulation": {
+  "Name": "模拟输入",
+  "Tooltip": "模拟鼠标或键盘输入"
+ },
+ "com.amansprojects.starterpack.switchprofile": {
+  "Name": "切换方案",
+  "Tooltip": "切换当前方案"
+ },
+ "com.amansprojects.starterpack.devicebrightness": {
+  "Name": "设备亮度",
+  "Tooltip": "调节设备亮度"
+ },
+ "me.amankhanna.oacounter.persisted": {
+  "Name": "计数器（记忆）",
+  "Tooltip": "记住数值的计数器"
+ },
+ "me.amankhanna.oacounter.temporary": {
+  "Name": "计数器（临时）",
+  "Tooltip": "重启 M18Deck 后归零的计数器"
+ },
+ "com.amansprojects.starterpack.esc": {
+  "Name": "ESC 键",
+  "Tooltip": "按下键盘 ESC 键"
+ },
+ "com.amansprojects.starterpack.enter": {
+  "Name": "回车键",
+  "Tooltip": "按下键盘回车（Return）键"
+ },
+ "com.amansprojects.starterpack.sys-lock-screen": {
+  "Name": "锁定屏幕",
+  "Tooltip": "立即锁定屏幕"
+ },
+ "com.amansprojects.starterpack.sys-sleep": {
+  "Name": "睡眠",
+  "Tooltip": "让 Mac 立即睡眠"
+ },
+ "com.amansprojects.starterpack.sys-sleep-displays": {
+  "Name": "关闭显示器",
+  "Tooltip": "关闭显示器（Mac 继续运行）"
+ },
+ "com.amansprojects.starterpack.sys-screensaver": {
+  "Name": "启动屏保",
+  "Tooltip": "启动屏幕保护程序"
+ },
+ "com.amansprojects.starterpack.sys-dark-mode": {
+  "Name": "切换深色模式",
+  "Tooltip": "在浅色和深色外观之间切换"
+ },
+ "com.amansprojects.starterpack.sys-restart": {
+  "Name": "重启",
+  "Tooltip": "重启 Mac（会先确认）"
+ },
+ "com.amansprojects.starterpack.sys-shutdown": {
+  "Name": "关机",
+  "Tooltip": "关闭 Mac（会先确认）"
+ },
+ "com.amansprojects.starterpack.sys-logout": {
+  "Name": "注销",
+  "Tooltip": "注销当前用户（会先确认）"
+ },
+ "com.amansprojects.starterpack.sys-open-trash": {
+  "Name": "打开废纸篓",
+  "Tooltip": "在 Finder 中打开废纸篓"
+ },
+ "com.amansprojects.starterpack.sys-empty-trash": {
+  "Name": "清空废纸篓",
+  "Tooltip": "永久清空废纸篓（会先确认）"
+ },
+ "com.amansprojects.starterpack.sys-eject-all": {
+  "Name": "推出所有磁盘",
+  "Tooltip": "推出所有外接磁盘和磁盘映像"
+ },
+ "com.amansprojects.starterpack.sys-hidden-files": {
+  "Name": "显示/隐藏隐藏文件",
+  "Tooltip": "切换 Finder 是否显示隐藏文件"
+ },
+ "com.amansprojects.starterpack.sys-hide-others": {
+  "Name": "隐藏其他应用",
+  "Tooltip": "隐藏除当前应用之外的所有应用"
+ },
+ "com.amansprojects.starterpack.sys-unhide-all": {
+  "Name": "取消隐藏所有应用",
+  "Tooltip": "显示所有被隐藏的应用"
+ },
+ "com.amansprojects.starterpack.sys-quit-all": {
+  "Name": "退出所有应用",
+  "Tooltip": "退出所有应用（Finder 除外，会先确认）"
+ }
+}

@@ -1,8 +1,11 @@
+mod counter;
 mod device_brightness;
 mod input_simulation;
+mod keys;
 mod open_url;
 mod run_command;
 mod switch_profile;
+mod system;
 
 use std::sync::{OnceLock, RwLock};
 
@@ -67,8 +70,13 @@ async fn main() -> OpenActionResult<()> {
 	}
 
 	global_events::set_global_event_handler(&GlobalEventHandler);
+	register_action(counter::PersistedCounterAction).await;
+	register_action(counter::TemporaryCounterAction).await;
 	register_action(device_brightness::DeviceBrightnessAction).await;
 	register_action(input_simulation::InputSimulationAction).await;
+	register_action(keys::EscKeyAction).await;
+	register_action(keys::EnterKeyAction).await;
+	system::register_all().await;
 	register_action(open_url::OpenUrlAction).await;
 	register_action(run_command::RunCommandAction).await;
 	register_action(switch_profile::SwitchProfileAction).await;

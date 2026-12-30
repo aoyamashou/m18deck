@@ -19,7 +19,9 @@
 
 	let ids: string[] = [];
 	async function loadProfiles() {
-		ids = ((await invoke("get_profiles", { device: device.id })) as string[]).sort();
+		const got = (await invoke("get_profiles", { device: device.id })) as string[];
+		// The backend also lists .bak/.temp leftovers, so the same profile can appear more than once.
+		ids = [...new Set(got)].sort();
 		profile = await invoke("get_selected_profile", { device: device.id });
 	}
 	loadProfiles();
@@ -52,10 +54,13 @@
 	listen("applications", ({ payload }: { payload: string[] }) => (applications = payload));
 
 	const boundApp = (id: string, map = applicationProfiles) => Object.entries(map).find(([, devices]) => devices[device.id] == id)?.[0] ?? "";
-	const subtitle = (id: string) => {
-		const app = boundApp(id);
-		return app == "" ? $t("profile.unbound") : app == DEFAULT_APP ? $t("profile.default_binding") : `→ ${app}`;
-	};
+	// Re-evaluated whenever the bindings change.
+	$: subtitles = Object.fromEntries(
+		ids.map((id) => {
+			const app = boundApp(id, applicationProfiles);
+			return [id, app == "" ? $t("profile.unbound") : app == DEFAULT_APP ? $t("profile.default_binding") : `→ ${app}`];
+		}),
+	);
 
 	function bind(id: string, app: string) {
 		const next = structuredClone(applicationProfiles);
@@ -68,6 +73,8 @@
 	// ---- Manager dialog ----
 	let showManager = false;
 	$: invoke("set_application_manager_open", { open: showManager });
+	// Refresh the running-apps list each time the dialog opens.
+	$: if (showManager) invoke("get_applications").then((list) => (applications = list as string[]));
 	onDestroy(() => invoke("set_application_manager_open", { open: false }));
 
 	// Options for the app selector: running apps plus whatever is already bound.
@@ -142,7 +149,7 @@
 	{#each ids as id (id)}
 		<button role="tab" aria-selected={profile.id == id} class="it" class:on={profile.id == id} on:click={() => profile.id != id && setProfile(id)}>
 			<span class="bd" style="background: hsl({hue(id)} 45% 42%)">{[...id][0]}</span>
-			<span class="tx"><span class="tt">{id}</span><span class="sb">{subtitle(id)}</span></span>
+			<span class="tx"><span class="tt">{id}</span><span class="sb">{subtitles[id]}</span></span>
 		</button>
 	{/each}
 </div>
@@ -172,7 +179,7 @@
 					{#each appOptions as app}<option value={app}>{app}</option>{/each}
 				</select>
 				<button class="btn" on:click={() => duplicate(id)}>{$t("profile_manager.duplicate")}</button>
-				<button class="btn text-red-400 w-20" class:armed={armed == id} disabled={ids.length < 2} on:click={() => remove(id)} on:blur={() => armed == id && (armed = null)}>
+				<button class="btn text-red-400 w-24 whitespace-nowrap" class:armed={armed == id} disabled={ids.length < 2} on:click={() => remove(id)} on:blur={() => armed == id && (armed = null)}>
 					{armed == id ? $t("profile.confirm_delete") : $t("profile_manager.delete")}
 				</button>
 			</div>

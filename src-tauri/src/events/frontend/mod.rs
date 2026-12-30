@@ -125,7 +125,27 @@ pub async fn get_localisations(locale: &str) -> Result<HashMap<String, serde_jso
 
 #[command]
 pub async fn get_applications() -> Vec<String> {
-	crate::application_watcher::APPLICATIONS.read().await.clone()
+	// Seed the list with the regular (Dock) apps running right now. Localised names are used because they are what
+	// the foreground-app watcher reports (e.g. "访达", not "Finder").
+	let output = tokio::process::Command::new("osascript")
+		.args([
+			"-l",
+			"JavaScript",
+			"-e",
+			r#"ObjC.import("AppKit"); ObjC.unwrap($.NSWorkspace.sharedWorkspace.runningApplications).filter(a => a.activationPolicy == 0).map(a => ObjC.unwrap(a.localizedName)).join("\n")"#,
+		])
+		.output()
+		.await;
+	let mut applications = crate::application_watcher::APPLICATIONS.write().await;
+	if let Ok(output) = output {
+		for name in String::from_utf8_lossy(&output.stdout).lines().map(str::trim) {
+			let own = name.to_lowercase().starts_with(&crate::shared::PRODUCT_NAME.to_lowercase()) || name.eq_ignore_ascii_case("opendeck");
+			if !name.is_empty() && !own && !applications.iter().any(|a| a == name) {
+				applications.push(name.to_owned());
+			}
+		}
+	}
+	applications.clone()
 }
 
 #[command]

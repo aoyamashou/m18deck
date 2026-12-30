@@ -9,7 +9,7 @@
 	"bundle": {
 		"active": true,
 		"targets": ["app", "dmg"],
-		"resources": { "target/plugins/": "plugins/" },
+		"resources": { "target/plugins/": "plugins/", "m18-driver/": "m18-driver/" },
 		"publisher": "M18Deck",
 		"shortDescription": "Mirabox M18 controller",
 		"longDescription": "M18Deck is a lightweight macOS app for configuring the Mirabox M18 controller. It reuses the OpenDeck plugin protocol.",
@@ -37,7 +37,7 @@
 				"fullscreen": false,
 				"resizable": false,
 				"width": 1040,
-				"height": 620,
+				"height": 720,
 				"center": true,
 				"dragDropEnabled": false
 			}

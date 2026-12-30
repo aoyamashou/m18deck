@@ -23,7 +23,7 @@
 	},
 	"productName": "M18Deck",
 	"version": "0.1.0",
-	"mainBinaryName": "opendeck",
+	"mainBinaryName": "M18Deck",
 	"identifier": "im.ryou.m18deck",
 	"plugins": {
 		"updater": {

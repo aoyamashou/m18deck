@@ -1,6 +1,6 @@
 {
-	"Name": "OpenDeck Starter Pack",
-	"Description": "OpenDeck starter pack plugin",
+	"Name": "M18Deck Starter Pack",
+	"Description": "M18Deck starter pack plugin",
 	"Author": "Aman Khanna (nekename)",
 	"Version": "2.16.0",
 	"CodePaths": {
@@ -14,7 +14,7 @@
 	"CodePathMac": "x86_64-apple-darwin/bin/opendeck-starterpack",
 	"CodePathLin": "x86_64-unknown-linux-gnu/bin/opendeck-starterpack",
 	"Icon": "icons/plugin",
-	"Category": "OpenDeck",
+	"Category": "M18Deck",
 	"OS": [
 		{
 			"Platform": "mac",

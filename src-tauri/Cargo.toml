@@ -14,7 +14,7 @@ built = { version = "0.8", features = ["dependency-tree", "git2"] }
 
 [dependencies]
 # Large, fundamental libraries
-tauri = { version = "2.12", features = ["devtools", "tray-icon"] }
+tauri = { version = "2.12", features = ["tray-icon"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1.55", features = ["full"] }
@@ -52,6 +52,12 @@ fix-path-env = { git = "https://github.com/tauri-apps/fix-path-env-rs", rev = "c
 font-loader = "0.11"
 chrono = "0.4"
 psp = { git = "https://github.com/pewsheen/psp", rev = "d2936425122e26822a2c126e958ca966cac82b3c" }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

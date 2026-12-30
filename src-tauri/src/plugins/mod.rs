@@ -176,6 +176,7 @@ pub async fn initialise_plugin(path: path::PathBuf, spawner_tx: mpsc::Sender<Spa
 
 		if fs::exists(path.join("debug")).unwrap_or(false) {
 			let _ = window.show();
+			#[cfg(debug_assertions)]
 			window.open_devtools();
 		}
 

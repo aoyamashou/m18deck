@@ -7,7 +7,7 @@
   :root { --bg:#1f1f22; --panel:#262629; --line:#3a3a40; --text:#d4d4d8; --dim:#8b8b94; --accent:#3b82f6; }
   * { box-sizing:border-box; margin:0; }
   body { background:#111; color:var(--text); font:13px/1.4 -apple-system,"PingFang SC",sans-serif; height:100vh; display:flex; justify-content:center; align-items:center; user-select:none; }
-  #app { position:relative; width:1180px; height:590px; background:var(--bg); border:1px solid var(--line); border-radius:12px; display:flex; overflow:hidden; }
+  #app { position:relative; width:1264px; height:590px; background:var(--bg); border:1px solid var(--line); border-radius:12px; display:flex; overflow:hidden; }
   .zone { border-right:1px solid var(--line); display:flex; flex-direction:column; }
   .zone:last-child { border-right:0; }
   .zone h3 { white-space:nowrap; font-size:11px; color:var(--dim); font-weight:600; letter-spacing:.06em; padding:10px 12px 6px; }
@@ -42,10 +42,15 @@
   #pi input { flex:1; background:#18181b; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:4px 8px; }
 
   /* 2 号区：Profile */
-  #z2 { width:96px; background:#232326; }
-  .pf { margin:4px 8px; padding:10px 0; text-align:center; border:1px solid var(--line); border-radius:8px; cursor:pointer; color:var(--dim); }
-  .pf:hover { background:#2d2d32; }
-  .pf.on { background:#3b3b44; color:#fff; border-color:#6b6b76; }
+  #z2 { width:148px; background:#212124; }
+  .it { display:flex; align-items:center; gap:9px; margin:3px 8px; padding:6px 8px; height:46px; border-radius:9px; border:1px solid transparent; border-left:3px solid transparent; cursor:pointer; color:var(--dim); }
+  .it:hover { background:#2d2d32; }
+  .it.on { background:#242c3d; color:#fff; border-color:#33415f; border-left-color:var(--accent); }
+  .it .bd { flex:none; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; color:#fff; background:#3b3b44; }
+  .it .tx { min-width:0; display:flex; flex-direction:column; line-height:1.25; }
+  .it .tt { font-size:13px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .it .sb { font-size:10px; color:#6f6f78; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .it.on .sb { color:#8fa3c8; }
   .edit { margin:12px 8px 0; padding:8px 0; text-align:center; color:var(--text); font-size:12px; cursor:pointer; border:1px solid var(--line); border-radius:8px; background:#2b2b30; }
   .edit:hover { background:#34343b; }
   #modal { position:absolute; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:10; }
@@ -63,11 +68,7 @@
   #dlg .ft .btn { width:80px; background:var(--accent); border-color:var(--accent); color:#fff; }
 
   /* 3 号区：应用/插件包 */
-  #z3 { width:84px; background:#1b1b1e; align-items:center; }
-  .pk { width:48px; height:48px; border-radius:12px; margin:5px 0; display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer; border:2px solid transparent; background:#2b2b30; }
-  .pk:hover { background:#34343b; }
-  .pk.on { border-color:var(--accent); background:#22304a; }
-
+  #z3 { width:148px; background:#212124; }
   /* 4 号区：动作列表 */
   #z4 { flex:1; min-width:0; }
   #search { margin:6px 12px 8px; background:#18181b; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:7px 10px; font-size:13px; }
@@ -109,6 +110,7 @@
   <section class="zone" id="z3">
     <h3>③ 插件包</h3>
     <div id="packs"></div>
+    <div class="edit" id="pkmgr">📦 插件包管理</div>
   </section>
 
   <section class="zone" id="z4">
@@ -124,7 +126,7 @@
 const PACKS = {
   lark:   { icon:"🐦", name:"Lark",   acts:[["💬","消息"],["✅","任务"],["📅","日历"],["📄","云文档"],["✉️","邮箱"],["🔍","Lark 搜索"],["⬆️","Prev Unread"],["⬇️","Next Unread"]] },
   macos:  { icon:"⌘",  name:"macOS",  acts:[["🔊","音量 +"],["🔉","音量 -"],["🔇","静音"],["🌙","勿扰"],["🔒","锁屏"],["📸","截图"],["💡","亮度"]] },
-  orca:   { icon:"🐋", name:"Orca 快捷键", acts:[["⎋","ESC"],["◧","Left Bar"],["🌐","New Web"],["⧉","Split Web"],["📝","New MD"],["📁","Explorer"],["↵","Enter"],["🗂","Close Tabs"]] },
+  orca:   { icon:"🐋", name:"Orca", acts:[["⎋","ESC"],["◧","Left Bar"],["🌐","New Web"],["⧉","Split Web"],["📝","New MD"],["📁","Explorer"],["↵","Enter"],["🗂","Close Tabs"]] },
   chrome: { icon:"🧭", name:"Chrome", acts:[["➕","新标签页"],["❌","关闭标签页"],["↩️","后退"],["🔄","刷新"]] },
   space:  { icon:"🪟", name:"Spaceman", acts:[["1️⃣","桌面 1"],["2️⃣","桌面 2"],["3️⃣","桌面 3"]] },
   m18:    { icon:"🌈", name:"M18 灯光", acts:[["🌈","设置 LED 颜色"]] },
@@ -155,8 +157,9 @@ function render(){
     el.innerHTML = round ? `<span class="no">${p+1}</span>` : `<span class="no">${p+1}</span>`;
     if (v) el.innerHTML += `<span class="ico">${v[0]}</span><span class="nm">${v[1]}</span><span class="x" data-rm="${p}">✕</span>`;
   });
-  document.getElementById("profiles").innerHTML = Object.keys(PROFILES).map(n=>`<div class="pf ${n===curProfile?"on":""}" data-pf="${n}">${n}</div>`).join("");
-  document.getElementById("packs").innerHTML = ORDER.map(k=>`<div class="pk ${k===curPack&&!q?"on":""}" data-pk="${k}" title="${PACKS[k].name}">${PACKS[k].icon}</div>`).join("");
+  const hue = n => [...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+  document.getElementById("profiles").innerHTML = Object.keys(PROFILES).map(n=>`<div class="it ${n===curProfile?"on":""}" data-pf="${n}"><div class="bd" style="background:hsl(${hue(n)} 45% 42%)">${[...n][0]}</div><div class="tx"><span class="tt">${n}</span><span class="sb">${BIND[n]?"绑定 "+BIND[n]:"未绑定应用"}</span></div></div>`).join("");
+  document.getElementById("packs").innerHTML = ORDER.map(k=>`<div class="it ${k===curPack&&!q?"on":""}" data-pk="${k}"><div class="bd" style="background:#2f2f36">${PACKS[k].icon}</div><div class="tx"><span class="tt">${PACKS[k].name}</span><span class="sb">${PACKS[k].acts.length} 个动作</span></div></div>`).join("");
   const list = q ? ORDER.flatMap(k=>PACKS[k].acts.filter(a=>a[1].toLowerCase().includes(q)||PACKS[k].name.toLowerCase().includes(q))) : PACKS[curPack].acts;
   document.getElementById("z4title").textContent = q ? `④ 搜索结果（${list.length}）` : `④ ${PACKS[curPack].name} · ${list.length} 个动作`;
   document.getElementById("acts").innerHTML = list.map((a,i)=>`<div class="act" draggable="true" data-ai="${i}"><div class="ico">${a[0]}</div><div class="nm">${a[1]}</div></div>`).join("");
@@ -203,6 +206,12 @@ function renderMgr(){
     delete PROFILES[n]; delete BIND[n]; if(curProfile===n){ curProfile=Object.keys(PROFILES)[0]; selected=null; } renderMgr(); render(); });
   document.getElementById("ok").onclick=()=>document.getElementById("modal").classList.remove("show");
 }
+document.getElementById("pkmgr").onclick=()=>{
+  document.getElementById("dlg").innerHTML = `<h2>插件包管理</h2><div class="sub">一个插件包 = 针对某个应用的一组动作。只支持从文件安装。</div>` +
+    ORDER.map(k=>`<div class="row" style="grid-template-columns:36px 1fr 70px"><div class="bd" style="width:30px;height:30px;border-radius:8px;background:#2f2f36;display:flex;align-items:center;justify-content:center">${PACKS[k].icon}</div><div>${PACKS[k].name} <span style="color:var(--dim);font-size:11px">· ${PACKS[k].acts.length} 个动作</span></div><div class="btn danger">移除</div></div>`).join("") +
+    `<div class="ft" style="justify-content:space-between"><div class="btn" style="width:120px;background:#2b2b30;border-color:var(--line)">从文件安装…</div><div class="btn" id="ok">完成</div></div>`;
+  document.getElementById("ok").onclick=()=>document.getElementById("modal").classList.remove("show");
+  document.getElementById("modal").classList.add("show"); };
 document.getElementById("mgr").onclick=()=>{ renderMgr(); document.getElementById("modal").classList.add("show"); };
 render();
 </script>

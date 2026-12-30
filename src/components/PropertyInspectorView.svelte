@@ -130,7 +130,7 @@
 	}}
 />
 
-<div class="flex-1 min-h-0 w-[348px] mx-auto mt-3 mb-2.5 overflow-auto bg-[#262629] border border-[#3a3a40] rounded-lg" bind:this={iframeContainer}>
+<div class="flex-1 min-h-0 w-[428px] mx-auto mt-3 mb-2.5 overflow-auto bg-[#262629] border border-[#3a3a40] rounded-lg" bind:this={iframeContainer}>
 	<button
 		bind:this={iframeClosePopup}
 		on:click={() => closePopup(iframePopupsOpen[iframePopupsOpen.length - 1])}

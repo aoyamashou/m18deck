@@ -4,7 +4,8 @@
 
 	import { t } from "$lib/i18n";
 	import { initPortBase } from "$lib/ports";
-	import { deviceSelector, profileManager } from "$lib/singletons";
+	import { deviceSelector, PRODUCT_NAME, profileManager } from "$lib/singletons";
+	import { getCurrentWindow } from "@tauri-apps/api/window";
 
 	import ActionList from "../components/ActionList.svelte";
 	import DeviceSelector from "../components/DeviceSelector.svelte";
@@ -20,6 +21,8 @@
 	let selectedProfiles: { [id: string]: Profile } = {};
 
 	initPortBase();
+
+	getCurrentWindow().setTitle(`${PRODUCT_NAME} Build ${__BUILD__}`);
 
 	// Drag the divider between the profile list and the plugin-pack list.
 	let profileHeight = 140;
@@ -43,7 +46,7 @@
 
 <div class="relative flex flex-row h-screen overflow-hidden text-[13px] text-neutral-300 bg-[#1f1f22]" style="--profile-height: {profileHeight}px">
 	{#if selectedDevice && devices[selectedDevice] && selectedProfiles[selectedDevice]}
-		<section class="flex flex-col w-[400px] shrink-0 min-h-0 border-r border-[#3a3a40]">
+		<section class="flex flex-col w-[460px] shrink-0 min-h-0 border-r border-[#3a3a40]">
 			<h3 class="px-2.5 pt-2.5 pb-1.5 text-[11px] font-semibold text-neutral-400 whitespace-nowrap">① {$t("device.title")} · {devices[selectedDevice].name}</h3>
 			{#each Object.entries(devices) as [id, device]}
 				{#if device && selectedProfiles[id]}
@@ -53,7 +56,7 @@
 			<PropertyInspectorView bind:device={devices[selectedDevice]} bind:profile={selectedProfiles[selectedDevice]} />
 		</section>
 
-		<section class="flex flex-col w-[156px] shrink-0 min-h-0 bg-[#212124] border-r border-[#3a3a40]">
+		<section class="flex flex-col w-[148px] shrink-0 min-h-0 bg-[#212124] border-r border-[#3a3a40]">
 			{#key selectedDevice}
 				<ProfileManager bind:device={devices[selectedDevice]} bind:profile={selectedProfiles[selectedDevice]} bind:this={$profileManager} />
 			{/key}

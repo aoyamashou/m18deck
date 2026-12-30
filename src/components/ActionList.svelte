@@ -47,7 +47,7 @@
 		type="search"
 		spellcheck="false"
 	/>
-	<div class="flex-1 min-h-0 overflow-auto px-2.5 pb-2.5 grid gap-2 content-start" style="grid-template-columns: repeat(auto-fill, 56px)">
+	<div class="flex-1 min-h-0 overflow-auto px-2.5 pb-2.5 grid gap-2 content-start" style="grid-template-columns: repeat(auto-fill, 72px)">
 		{#each list as action (action.plugin + action.uuid)}
 			<div
 				class="act"
@@ -66,7 +66,7 @@
 					else if ((event.ctrlKey || event.metaKey) && event.key == "c") copiedItem.set({ type: "action", action });
 				}}
 			>
-				<img src={getWebserverUrl(action.icon)} alt="" class="w-6 h-6 pointer-events-none" />
+				<img src={getWebserverUrl(action.icon)} alt="" class="w-7 h-7 pointer-events-none" />
 				<span class="nm">{actionName(action)}</span>
 			</div>
 		{/each}
@@ -76,8 +76,9 @@
 
 <style>
 	.act {
-		width: 56px;
-		height: 56px;
+		width: 72px;
+		min-height: 72px;
+		padding: 4px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -86,7 +87,7 @@
 		overflow: hidden;
 		background: #000;
 		border: 1px solid #4b4b55;
-		border-radius: 10px;
+		border-radius: 12px;
 		cursor: grab;
 	}
 	.act:hover,
@@ -96,10 +97,10 @@
 		outline: none;
 	}
 	.nm {
-		max-width: 90%;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		text-align: center;
+		line-height: 1.2;
 		font-size: 10px;
 		color: #d4d4d8;
 	}

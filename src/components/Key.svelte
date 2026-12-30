@@ -185,7 +185,7 @@
 		label + (slot ? ": " + slot.action.name + (state?.show && (state?.text_override || state?.text) ? " - " + (state.text_override || state.text) : "") : "");
 </script>
 
-<div class="relative w-14 h-14 shrink-0 group">
+<div class="relative w-[72px] h-[72px] shrink-0 group">
 	<canvas
 		bind:this={canvas}
 		class="block w-full h-full border-[1.5px] outline-none outline-offset-2 outline-blue-500 {round ? 'rounded-full' : 'rounded-[10px]'} {slot

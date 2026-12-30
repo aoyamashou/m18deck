@@ -151,7 +151,7 @@
 {#key device}
 	<div class="flex justify-center pt-3.5 select-none" class:hidden={selectedDevice != device.id}>
 		<div class="frame" role="grid" aria-label={device.name} tabindex="-1" on:click={() => inspectedInstance.set(null)} on:keyup={() => inspectedInstance.set(null)}>
-			<div class="grid grid-cols-[repeat(5,56px)] gap-2" role="rowgroup">
+			<div class="grid grid-cols-[repeat(5,72px)] gap-2" role="rowgroup">
 				{#each LCD_KEYS as position (position)}
 					<Key
 						context={{ device: device.id, profile: profile.id, controller: "Keypad", position }}
@@ -190,7 +190,7 @@
 
 <style>
 	.frame {
-		width: 348px;
+		width: 428px;
 		padding: 18px 16px 14px;
 		background: #202024;
 		border: 2px solid #5a5a63;

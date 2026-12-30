@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>M18Deck 界面草图</title>
+<style>
+  :root { --bg:#1f1f22; --panel:#262629; --line:#3a3a40; --text:#d4d4d8; --dim:#8b8b94; --accent:#3b82f6; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#111; color:var(--text); font:13px/1.4 -apple-system,"PingFang SC",sans-serif; height:100vh; display:flex; justify-content:center; align-items:center; user-select:none; }
+  #app { width:1180px; height:720px; background:var(--bg); border:1px solid var(--line); border-radius:12px; display:flex; overflow:hidden; }
+  .zone { border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  .zone:last-child { border-right:0; }
+  .zone h3 { font-size:11px; color:var(--dim); font-weight:600; letter-spacing:.06em; padding:10px 12px 6px; }
+
+  /* 1 号区：设备线框图 */
+  #z1 { width:480px; }
+  #device-wrap { flex:1; display:flex; justify-content:center; align-items:flex-start; padding-top:14px; }
+  #device { width:420px; border:2px solid #5a5a63; border-radius:22px; padding:22px 20px 18px; background:#202024; }
+  #grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+  .cell { overflow:hidden; aspect-ratio:1; border:1.5px dashed #5a5a63; border-radius:10px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; cursor:pointer; background:#18181b; }
+  .cell .no { position:absolute; top:2px; left:5px; font-size:9px; color:#55555d; }
+  .cell.filled { border-style:solid; border-color:#4b4b55; background:#000; }
+  .cell .ico { font-size:22px; line-height:1; }
+  .cell .nm { margin-top:3px; max-width:90%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .cell.over { border-color:var(--accent); background:#12223d; }
+  .sel { outline:2px solid var(--accent); outline-offset:2px; }
+  .cell .x { position:absolute; top:1px; right:4px; display:none; color:#f87171; font-size:12px; }
+  .cell.filled:hover .x { display:block; }
+  #bottom { margin-top:18px; display:flex; align-items:center; justify-content:center; gap:14px; }
+  .led { width:52px; height:5px; border-radius:3px; cursor:pointer; box-shadow:0 0 8px currentColor; }
+  .round { width:62px; height:62px; border-radius:50%; border:1.5px dashed #5a5a63; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10px; cursor:pointer; background:#18181b; }
+  .round.filled { border-style:solid; border-color:#4b4b55; background:#000; }
+  .round .ico { font-size:18px; line-height:1; }
+  .round .no { position:absolute; top:-1px; left:50%; transform:translateX(-50%); font-size:9px; color:#55555d; }
+  .round.over { border-color:var(--accent); background:#12223d; }
+  .round .x { position:absolute; top:-2px; right:2px; display:none; color:#f87171; font-size:12px; }
+  .round.filled:hover .x { display:block; }
+  #pi { width:420px; margin:14px 0 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:10px 12px; min-height:150px; }
+  #pi .t { font-weight:600; margin-bottom:6px; }
+  #pi .hint { color:var(--dim); }
+  #pi label { display:flex; gap:8px; align-items:center; margin-top:8px; color:var(--dim); }
+  #pi input { flex:1; background:#18181b; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:4px 8px; }
+
+  /* 2 号区：Profile */
+  #z2 { width:96px; background:#232326; }
+  .pf { margin:4px 8px; padding:10px 0; text-align:center; border:1px solid var(--line); border-radius:8px; cursor:pointer; color:var(--dim); }
+  .pf:hover { background:#2d2d32; }
+  .pf.on { background:#3b3b44; color:#fff; border-color:#6b6b76; }
+  .edit { margin:12px 8px 0; text-align:center; color:var(--dim); font-size:12px; cursor:pointer; }
+
+  /* 3 号区：应用/插件包 */
+  #z3 { width:72px; background:#1b1b1e; align-items:center; }
+  .pk { width:48px; height:48px; border-radius:12px; margin:5px 0; display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer; border:2px solid transparent; background:#2b2b30; }
+  .pk:hover { background:#34343b; }
+  .pk.on { border-color:var(--accent); background:#22304a; }
+
+  /* 4 号区：动作列表 */
+  #z4 { flex:1; min-width:0; }
+  #search { margin:6px 12px 8px; background:#18181b; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:7px 10px; font-size:13px; }
+  #acts { flex:1; overflow:auto; padding:0 12px 12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; align-content:start; }
+  .act { border:1px solid var(--line); border-radius:10px; padding:10px 6px; text-align:center; background:#222226; cursor:grab; }
+  .act:hover { background:#2c2c32; border-color:#55555f; }
+  .act .ico { font-size:26px; }
+  .act .nm { margin-top:4px; font-size:12px; }
+  .foot { padding:8px 12px; border-top:1px solid var(--line); color:var(--dim); font-size:11px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="zone" id="z1">
+    <h3>① 设备 · Mirabox M18</h3>
+    <div id="device-wrap">
+      <div>
+        <div id="device">
+          <div id="grid"></div>
+          <div id="bottom">
+            <div class="led" id="ledL" title="左侧 RGB 灯条" style="background:#ef4444;color:#ef4444"></div>
+            <div class="round" data-pos="15"></div>
+            <div class="round" data-pos="16"></div>
+            <div class="round" data-pos="17"></div>
+            <div class="led" id="ledR" title="右侧 RGB 灯条" style="background:#ef4444;color:#ef4444"></div>
+          </div>
+        </div>
+        <div id="pi"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone" id="z2">
+    <h3>② 方案</h3>
+    <div id="profiles"></div>
+    <div class="edit">管理…</div>
+  </section>
+
+  <section class="zone" id="z3">
+    <h3>③ 应用</h3>
+    <div id="packs"></div>
+  </section>
+
+  <section class="zone" id="z4">
+    <h3 id="z4title">④ 动作</h3>
+    <input id="search" placeholder="搜索全部动作…">
+    <div id="acts"></div>
+    <div class="foot">拖到左侧按键 · 或先选中空按键后双击动作</div>
+  </section>
+</div>
+
+<script>
+const PACKS = {
+  lark:   { icon:"🐦", name:"Lark",   acts:[["💬","消息"],["✅","任务"],["📅","日历"],["📄","云文档"],["✉️","邮箱"],["🔍","Lark 搜索"],["⬆️","Prev Unread"],["⬇️","Next Unread"]] },
+  macos:  { icon:"⌘",  name:"macOS",  acts:[["🔊","音量 +"],["🔉","音量 -"],["🔇","静音"],["🌙","勿扰"],["🔒","锁屏"],["📸","截图"],["💡","亮度"]] },
+  orca:   { icon:"🐋", name:"Orca 快捷键", acts:[["⎋","ESC"],["◧","Left Bar"],["🌐","New Web"],["⧉","Split Web"],["📝","New MD"],["📁","Explorer"],["↵","Enter"],["🗂","Close Tabs"]] },
+  chrome: { icon:"🧭", name:"Chrome", acts:[["➕","新标签页"],["❌","关闭标签页"],["↩️","后退"],["🔄","刷新"]] },
+  space:  { icon:"🪟", name:"Spaceman", acts:[["1️⃣","桌面 1"],["2️⃣","桌面 2"],["3️⃣","桌面 3"]] },
+  m18:    { icon:"🌈", name:"M18 灯光", acts:[["🌈","设置 LED 颜色"]] },
+  base:   { icon:"🧰", name:"通用工具", acts:[["⌨️","模拟按键"],["▶️","运行命令"],["🔗","打开网址"],["🔀","切换方案"],["☀️","设备亮度"]] },
+};
+const ORDER = ["lark","macos","orca","chrome","space","m18","base"];
+const find = (n) => { for (const k of ORDER) for (const a of PACKS[k].acts) if (a[1]===n) return a; };
+const put = (...names) => names.map(n => n ? find(n) : null);
+const PROFILES = {
+  "默认": { keys:[null,null,["🌤","Weather"],["🎙","Mic"],["🔊","音量 +"], ["🧮","Calculator"],["🔑","1Password"],["🅨","YYTranscript"],["🎤","Dictation"],["🖥","DELL"], ["🛡","Adguard"],["💬","LINE"],["🥭","MangoDisk"],["🚢","Ferry"],["💻","MacBook"], ["🔁","切换方案"],["🔉","音量 -"],["🔊","音量 +"]] },
+  "Orca": { keys:[...put("ESC","Left Bar","New Web","Split Web",null, null,"New MD","Explorer",null,null, null,null,null,"Close Tabs","Enter"), null,null,null] },
+  "Lark": { keys:[...put("ESC","消息","任务","日历","云文档","Prev Unread",null,"Lark 搜索",null,null,"Next Unread",null,null,null,"Enter"), ["🔁","切换方案"],["🔉","音量 -"],["🔊","音量 +"]] },
+};
+let curProfile = "默认", curPack = "lark", selected = null;
+
+const grid = document.getElementById("grid");
+for (let i=0;i<15;i++){ const c=document.createElement("div"); c.className="cell"; c.dataset.pos=i; grid.appendChild(c); }
+const slots = () => [...document.querySelectorAll("[data-pos]")];
+
+function render(){
+  const keys = PROFILES[curProfile].keys;
+  slots().forEach(el => {
+    const p = +el.dataset.pos, v = keys[p];
+    el.classList.toggle("filled", !!v); el.classList.toggle("sel", selected===p);
+    const round = el.classList.contains("round");
+    el.innerHTML = round ? `<span class="no">${p+1}</span>` : `<span class="no">${p+1}</span>`;
+    if (v) el.innerHTML += `<span class="ico">${v[0]}</span><span class="nm">${v[1]}</span><span class="x" data-rm="${p}">✕</span>`;
+  });
+  document.getElementById("profiles").innerHTML = Object.keys(PROFILES).map(n=>`<div class="pf ${n===curProfile?"on":""}" data-pf="${n}">${n}</div>`).join("");
+  document.getElementById("packs").innerHTML = ORDER.map(k=>`<div class="pk ${k===curPack&&!q?"on":""}" data-pk="${k}" title="${PACKS[k].name}">${PACKS[k].icon}</div>`).join("");
+  const list = q ? ORDER.flatMap(k=>PACKS[k].acts.filter(a=>a[1].toLowerCase().includes(q)||PACKS[k].name.toLowerCase().includes(q))) : PACKS[curPack].acts;
+  document.getElementById("z4title").textContent = q ? `④ 搜索结果（${list.length}）` : `④ ${PACKS[curPack].name} · ${list.length} 个动作`;
+  document.getElementById("acts").innerHTML = list.map((a,i)=>`<div class="act" draggable="true" data-ai="${i}"><div class="ico">${a[0]}</div><div class="nm">${a[1]}</div></div>`).join("");
+  document.querySelectorAll(".act").forEach(el=>{ const a=list[+el.dataset.ai];
+    el.ondragstart = e => e.dataTransfer.setData("act", JSON.stringify(a));
+    el.ondblclick = () => place(selected, a);
+  });
+  renderPI();
+}
+function renderPI(){
+  const v = selected!=null ? PROFILES[curProfile].keys[selected] : null;
+  const pi = document.getElementById("pi");
+  if (selected==null) pi.innerHTML = `<div class="t">属性面板</div><div class="hint">点击上方按键查看或配置</div>`;
+  else if (!v) pi.innerHTML = `<div class="t">按键 ${selected+1}（空）</div><div class="hint">把右侧动作拖进来，或双击一个动作放入</div>`;
+  else pi.innerHTML = `<div class="t">按键 ${selected+1} · ${v[1]}</div><div class="hint">（此处嵌入插件自己的配置页）</div><label>标题 <input value="${v[1]}"></label><label>图标 <input value="${v[0]}"></label>`;
+}
+function place(pos, a){ if (pos==null || PROFILES[curProfile].keys[pos]) return; PROFILES[curProfile].keys[pos]=a; render(); }
+
+document.addEventListener("click", e => {
+  const rm = e.target.closest("[data-rm]"); if (rm){ PROFILES[curProfile].keys[+rm.dataset.rm]=null; render(); return; }
+  const s = e.target.closest("[data-pos]"); if (s){ selected=+s.dataset.pos; render(); return; }
+  const pf = e.target.closest("[data-pf]"); if (pf){ curProfile=pf.dataset.pf; selected=null; render(); return; }
+  const pk = e.target.closest("[data-pk]"); if (pk){ curPack=pk.dataset.pk; q=""; document.getElementById("search").value=""; render(); }
+});
+slots().forEach(el=>{
+  el.ondragover = e => { e.preventDefault(); el.classList.add("over"); };
+  el.ondragleave = () => el.classList.remove("over");
+  el.ondrop = e => { e.preventDefault(); el.classList.remove("over"); const d=e.dataTransfer.getData("act"); if (d){ selected=+el.dataset.pos; place(selected, JSON.parse(d)); } };
+});
+let q = "";
+document.getElementById("search").oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+render();
+</script>
+</body>
+</html>
